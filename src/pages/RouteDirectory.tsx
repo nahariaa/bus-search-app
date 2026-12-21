@@ -12,7 +12,7 @@ const depotGroups = cityHubs.map(city => ({
 const otherRoutes = routeSummaries.filter(route => !route.depotConnection);
 
 export default function RouteDirectory() {
-  return <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6 sm:py-9">
+  return <div className="page-width directory space-y-5">
     <SEO title="Haryana Roadways depot connections and bus timetables | HaryanaBus"
       description="Browse directional bus connections between Haryana Roadways depot areas, with published timetables and boarding points where available."
       path="/routes" />
@@ -21,7 +21,7 @@ export default function RouteDirectory() {
     <section className="space-y-3" aria-labelledby="depot-departures">
       <h2 id="depot-departures" className="text-xl font-semibold">Connections by departure depot</h2>
       <p className="text-slate-700">Choose a depot to find a dedicated page to every other depot area. Timetable pages show the boarding point listed in the source.</p>
-      <div className="grid items-start gap-2 sm:grid-cols-2">
+      <div className="depot-grid grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {depotGroups.map(({ id, name, path, routes }) => (
           <details key={id} className="rounded-lg border bg-white">
             <summary className="min-h-11 cursor-pointer px-4 py-2.5 font-semibold">{name}</summary>

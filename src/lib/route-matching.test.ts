@@ -33,6 +33,34 @@ test('mixed-case, whitespace, spelling variants and stable ID URLs resolve ident
   assert.equal(buildSearchUrl('ISBTDelhi', 'Ludhiyana'), '/search?from=isbt-kashmiri-gate-delhi&to=ludhiana');
 });
 
+test('rank the entire eligible list by visible name, alias and prefix without changing eligibility', () => {
+  const origins = boardingPoints();
+  const original = origins.slice();
+  for (const name of ['Dadri', 'Jaipur', 'Majra', 'Nagar', 'Rohtak', 'Sadhaura', 'Sonipat', 'Una']) {
+    assert.equal(placeSuggestions(name, origins)[0], name);
+  }
+  assert.equal(placeSuggestions(' PanchKula ', destinationsFrom('Ambala'))[0], 'Panchkula');
+  assert.equal(placeSuggestions('  rOhTaK ', origins)[0], 'Rohtak');
+  assert.equal(placeSuggestions('gurgaon', origins)[0], 'Gurugram');
+  assert.equal(placeSuggestions('Ludhiyana', destinationsFrom('Delhi'))[0], 'Ludhiana');
+  assert.equal(placeSuggestions('SKK Delhi', origins)[0], 'ISBT Sarai Kale Khan, Delhi');
+  assert.deepEqual(placeSuggestions('   ', origins), original);
+  assert.deepEqual(placeSuggestions('del', ['New Delhi', 'Delta', 'Delhi', 'Adel']), ['Delta', 'Delhi', 'New Delhi', 'Adel']);
+  assert.equal(placeSuggestions('nagar', [...Array.from({ length: 35 }, (_, i) => `A${i}nagar`), 'Nagar'])[0], 'Nagar');
+  assert.deepEqual(origins, original);
+});
+
+test('standalone via suffixes never promote another place, full aliases still resolve', () => {
+  const origins = boardingPoints();
+  for (const term of ['del', 'DELHI']) assert.ok(!placeSuggestions(term, origins).includes('Narnaul'));
+  assert.ok(!placeSuggestions('Rohtak', origins).includes('Dadri'));
+  assert.ok(!placeSuggestions('Sonipat', origins).includes('Kharkhoda'));
+  assert.equal(placeSuggestions('NARNAUL VIA DELHI', origins)[0], 'Narnaul');
+  assert.equal(locationKey('NARNAUL VIA DELHI'), 'narnaul');
+  assert.equal(locationKey('isbt'), 'isbt');
+  assert.ok(placeSuggestions('isbt', origins).length > 3);
+});
+
 test('ISBT suggestions show each terminal once, keeping the three Delhi terminals distinct', () => {
   const suggestions = placeSuggestions('isbt', boardingPoints());
   const delhi = suggestions.filter(name => name.endsWith(', Delhi'));

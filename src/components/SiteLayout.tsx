@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import Footer from './Footer';
+import { AnalyticsChoices, AnalyticsPage } from './Analytics';
+import { analyticsConfigured } from '@/lib/analytics';
 import Header from './Header';
 
 const SiteLayout = () => {
-  const { key } = useLocation();
+  const { key, pathname } = useLocation();
   const navigationType = useNavigationType();
   const main = useRef<HTMLElement>(null);
   const previousKey = useRef(key);
@@ -17,14 +19,16 @@ const SiteLayout = () => {
   }, [key, navigationType]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="site flex min-h-screen flex-col">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:p-3">
         Skip to main content
       </a>
+      {analyticsConfigured && <AnalyticsPage />}
       <Header />
-      <main id="main-content" ref={main} tabIndex={-1} className="flex-1">
+      <main id="main-content" ref={main} tabIndex={-1} className="min-w-0 flex-1">
         <Outlet />
       </main>
+      {analyticsConfigured && pathname !== '/privacy' && <AnalyticsChoices />}
       <Footer />
     </div>
   );

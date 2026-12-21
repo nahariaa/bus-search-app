@@ -1,0 +1,233 @@
+.timetable {
+  padding-block: 1rem 2.5rem;
+  overflow-wrap: anywhere;
+}
+.journey-intro { margin-top: .75rem; }
+.journey-title { font-size: clamp(1.55rem, 3vw, 2.1rem); }
+.journey-note { font-size: .9rem; line-height: 1.45; color: var(--muted); margin-top: .5rem; }
+.journey-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .875rem;
+  align-items: center;
+  margin-top: .75rem;
+  font-size: .875rem;
+}
+.journey-actions a { color: var(--blue); font-weight: 550; }
+.journey-actions .journey-form { margin: .75rem 0 .25rem; }
+.edit-toggle {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.75rem;
+  background: var(--blue);
+  color: white;
+  font-weight: 600;
+  border-radius: .625rem;
+  padding: .5rem .8rem;
+}
+.edit-toggle:hover { background: #073eae; }
+.edit-toggle svg { width: 1rem; height: 1rem; }
+.schedule, .waiting, .recovery, .timetable > [aria-labelledby=departure-coverage] { margin-top: 1rem; }
+.list-title {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+  padding: .72rem .85rem;
+  background: #eaf1fb;
+  border: 1px solid #d3dfef;
+  border-radius: .85rem .85rem 0 0;
+}
+.list-title svg { width: 1.2rem; height: 1.2rem; color: var(--blue); flex-shrink: 0; }
+.list-title span { margin-left: auto; font-size: .9375rem; color: #425e84; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.waiting { border-radius: .85rem; }
+.waiting::before { content: ''; width: 1rem; height: 1rem; border: 2px solid var(--blue); border-top-color: transparent; border-radius: 50%; animation: spin .75s linear infinite; }
+.recovery { border-radius: .75rem; background: #fff6e3; padding: 1rem; color: #713708; }
+.recovery .list-title { background: none; border: 0; padding: 0 0 .5rem; }
+.recovery :where(button,a) { min-height: 44px; display: inline-block; padding-block: .65rem; text-decoration: underline; color: var(--blue); }
+.departures {
+  container-type: inline-size;
+  background: white;
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 .85rem .85rem;
+}
+.departures > li + li { border-top: 1px solid var(--line); }
+.departure {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: .875rem;
+  line-height: 1.25rem;
+}
+
+.departure > details > summary {
+  display: grid;
+  grid-template-columns: 3.625rem minmax(0, 1fr);
+  gap: .2rem .65rem;
+  align-items: baseline;
+  padding: .8rem .85rem .65rem;
+  list-style: none;
+  cursor: pointer;
+}
+.departure:last-child > details > summary { border-radius: 0 0 .85rem .85rem; }
+.departure > details > summary::-webkit-details-marker { display: none; }
+.site .departure > details > summary:focus-visible { outline-offset: -3px; }
+.departure > details > summary > time {
+  font-size: 1.25rem;
+  line-height: 1.15;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  letter-spacing: -.025em;
+}
+.journey, .service, .trip-action { grid-column: 2; }
+.stand, .direction { display: block; font-size: .9375rem; line-height: 1.35rem; }
+.stand { font-weight: 650; }
+.direction { color: #354b68; }
+.direction strong { font-weight: 500; }
+.service { color: var(--muted); }
+.service span + span::before { content: ' · '; }
+.service .unknown, .routing, .caution { color: var(--caution); font-weight: 550; }
+.service .unknown + span, .routing { display: block; }
+.service .unknown + span::before, .service .routing::before { content: none; }
+.trip-action {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 1.45rem;
+  color: var(--blue);
+  font-weight: 600;
+}
+.trip-action::after {
+  content: '';
+  width: .45rem;
+  height: .45rem;
+  flex-shrink: 0;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  transform: translateY(-.1rem) rotate(45deg);
+}
+details[open] > summary .trip-action::after { transform: translateY(.1rem) rotate(225deg); }
+@media (hover: hover) {
+  .departure > details > summary:hover { background: #f5f8fd; }
+}
+.departure > details[open] > summary {
+  background: var(--wash);
+  box-shadow: inset 3px 0 var(--blue);
+  border-radius: 0;
+}
+.evidence {
+  padding: .9rem;
+  background: #f9fbfe;
+  box-shadow: inset 3px 0 var(--blue);
+  line-height: 1.5;
+  color: #344b68;
+}
+.evidence b, .stop-title, .citation p:first-child, .documents h3 { font-weight: 650; color: var(--ink); }
+.evidence b { margin-right: .35rem; }
+.evidence > * + * { margin-top: .6rem; }
+.evidence ol {
+  font-variant-numeric: tabular-nums;
+  border-left: 2px solid #c1d7f6;
+  margin-left: .35rem;
+  padding-left: 1rem;
+  max-width: 30rem;
+}
+.evidence li { display: flex; align-items: baseline; gap: .8rem; justify-content: space-between; padding-block: .3rem; position: relative; }
+.evidence li::before {
+  content: '';
+  position: absolute;
+  width: .625rem;
+  height: .625rem;
+  background: white;
+  border: 2px solid var(--blue);
+  border-radius: 50%;
+  left: calc(-1.3125rem - 1px);
+  top: .65rem;
+}
+.evidence time { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.citation { padding-top: .7rem; border-top: 1px solid var(--line); }
+.citation .caution { margin-top: .3rem; }
+.app-source { display: flex; flex-wrap: wrap; align-items: center; column-gap: .75rem; }
+.app-source span { color: var(--muted); }
+.source-notes .app-source { padding-bottom: .5rem; }
+.evidence a, .source-notes a, [aria-labelledby=travel-help] a {
+  display: inline-block;
+  color: var(--blue);
+  padding-block: .75rem;
+  min-height: 44px;
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.technical { border-top: 1px solid var(--line); }
+.technical summary, .source-notes > summary {
+  min-height: 44px;
+  cursor: pointer;
+  padding-block: .75rem;
+  color: #28476e;
+  font-weight: 600;
+}
+.technical dl { display: grid; gap: .15rem 1rem; margin-bottom: 1rem; }
+.technical dt { font-weight: 600; color: var(--ink); }
+.technical dd { min-width: 0; overflow-wrap: anywhere; }
+.technical dd + dt { margin-top: .6rem; }
+.technical code { font-size: .8125rem; }
+.timetable > :is([aria-labelledby=travel-help], [aria-labelledby=related-routes]) {
+  margin-block: 1.75rem;
+  color: var(--muted);
+  line-height: 1.55;
+  font-size: .9375rem;
+}
+.timetable > :is(section,nav) h2:not(.list-title) { color: var(--ink); font-size: 1.2rem; font-weight: 700; }
+.source-notes { padding-inline: 1rem; border: 1px solid var(--line); border-radius: .875rem; background: white; }
+.documents { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(18rem,100%),1fr)); gap: .75rem 1.5rem; }
+.documents li { border-top: 1px solid var(--line); padding-top: .875rem; }
+
+@media (max-width: 24rem) {
+  .journey-actions { gap: .15rem .6rem; }
+  .edit-toggle { padding-inline: .6rem; }
+  .edit-toggle svg { display: none; }
+}
+@media (min-width: 45rem) {
+  .timetable { padding-block: 1.25rem 3rem; }
+  .journey-intro { margin-top: 1rem; }
+  .journey-note { font-size: .975rem; }
+  .schedule, .waiting { margin-top: 1.125rem; }
+  .list-title { padding: .85rem 1.25rem; font-size: 1.125rem; }
+  .technical dl { grid-template-columns: 12rem minmax(0,1fr); gap: .5rem; }
+  .technical dd + dt { margin: 0; }
+}
+@container (max-width: 22rem) {
+  .departure > details > summary {
+    padding-inline: .625rem;
+    column-gap: .5rem;
+  }
+}
+@container (min-width: 39rem) {
+  .departure > details > summary {
+    grid-template-columns: 4.5rem minmax(0,1.3fr) minmax(0,1fr) auto;
+    gap: 1.15rem;
+    padding: .635rem 1.25rem;
+  }
+  .stand, .direction { font-size: 1rem; line-height: 1.4; }
+  .service, .trip-action { grid-column: auto; }
+  .service { font-size: .9375rem; line-height: 1.4; }
+  .service span { display: block; }
+  .service span + span::before { content: none; }
+  .evidence { padding: 1.25rem 6.9rem .65rem; font-size: .9375rem; }
+}
+@container (min-width: 39rem) and (max-width: 48rem) {
+  .departure > details > summary { column-gap: .875rem; }
+}
+.schedule { container-type: inline-size; }
+@container (max-width: 17rem) {
+  .list-title { flex-wrap: wrap; }
+  .list-title svg { display: none; }
+  .departure > details > summary { grid-template-columns: minmax(0,1fr); }
+  .journey, .service, .trip-action { grid-column: 1; }
+}

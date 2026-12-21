@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getSearchData, loadSearchData, type SearchData } from '@/lib/search-data';
 
-export function useSearchData(automatic = false) {
+export function useSearchData() {
   const [data, setData] = useState<SearchData | undefined>(getSearchData);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -11,9 +11,9 @@ export function useSearchData(automatic = false) {
     setLoading(true);
     setFailed(false);
     try {
-      const engine = await loadSearchData();
-      if (mounted.current) setData(engine);
-      return engine;
+      const places = await loadSearchData();
+      if (mounted.current) setData(places);
+      return places;
     } catch {
       if (mounted.current) setFailed(true);
       return undefined;
@@ -21,6 +21,5 @@ export function useSearchData(automatic = false) {
       if (mounted.current) setLoading(false);
     }
   }, []);
-  useEffect(() => { if (automatic && !getSearchData()) void start(); }, [automatic, start]);
   return { data, loading, failed, start };
 }

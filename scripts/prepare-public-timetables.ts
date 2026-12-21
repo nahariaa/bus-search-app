@@ -1,10 +1,31 @@
 import { mkdir, readdir, unlink, writeFile } from 'node:fs/promises';
 import { cityHubs, routePages } from '../src/lib/route-pages';
-import { snapshotId } from '../src/lib/timetable';
+import { busRoutes, places, snapshotId } from '../src/lib/timetable';
+import { documentSources, routeConflicts } from '../src/lib/timetable-evidence';
+import { boardingPoints, destinationsFrom } from '../src/lib/route-matching';
 import { routeInventory } from './route-inventory';
 
 // Derived build output, never another source of timetable facts.
 await mkdir('.tools/generated/routes', { recursive: true });
+// Keep matcher order, including verified intermediate destinations and city members.
+const positions = new Map(places.map(({ name }, index) => [name, index]));
+function position(name: string) {
+  const index = positions.get(name);
+  if (index === undefined) throw new Error(`Unknown suggested place: ${name}`);
+  return index;
+}
+await writeFile('.tools/generated/search-places.json', JSON.stringify({
+  snapshotId, places,
+  journeys: boardingPoints().map(from => [position(from), ...destinationsFrom(from).map(position)]),
+}));
+
+// Share only the reviewed routing caveats by service ID. The PDF lookup is
+// separate so it loads alongside the deferred search engine, never at startup.
+const warnings = Object.fromEntries([...routeConflicts.values()].flatMap(conflict =>
+  conflict.serviceIds.map(id => [id, conflict.publishedVia])));
+await writeFile('.tools/generated/service-warnings.json', JSON.stringify(warnings));
+await writeFile('.tools/generated/search-sources.json', JSON.stringify(documentSources(busRoutes)
+  .map(({ file, officialIndex, officialUrl, versionStatus }) => ({ file, officialIndex, officialUrl, versionStatus }))));
 for (const file of await readdir('.tools/generated/routes')) {
   if (file.endsWith('.json')) await unlink(`.tools/generated/routes/${file}`);
 }

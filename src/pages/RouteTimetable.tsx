@@ -2,7 +2,9 @@ import { Link, useParams } from 'react-router-dom';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import PublishedDepartures from '@/components/PublishedDepartures';
 import SEO from '@/components/SEO';
-import { DocumentLink } from '@/components/TimetableSource';
+import { listedDepartureDescription } from '@/lib/timetable-description';
+import { documentTitle } from '@/lib/document-source';
+import { DocumentLink, TechnicalReference } from '@/components/TimetableSource';
 import { cityHubs, connectionFrom, routeSummaries, routesBySlug, publicSnapshotId, usePublicJourney, type RouteSummary } from '@/lib/public-timetables';
 import { BUS_STAND_ENQUIRIES_URL, CONTACT_EMAIL_LINK, OFFICIAL_TIMETABLE_DIRECTORY_URL, SITE_URL } from '@/lib/site';
 import Advertisement from '@/components/Advertisement';
@@ -18,6 +20,8 @@ export default function RouteTimetable() {
 function JourneyPage({ summary }: { summary: RouteSummary }) {
   const { from, to, fromId, toId, path, hasHaryanaRoadways, hasPublishedDepartures } = summary;
   const { journey, failed, retry } = usePublicJourney(summary.slug, hasPublishedDepartures);
+  const snippetPilot = path === '/routes/hisar-to-karnal';
+  const pilotDescription = snippetPilot && journey ? listedDepartureDescription(journey) : undefined;
   const reverse = connectionFrom(toId, fromId);
   const hub = cityHubs.find(city => city.id === fromId);
   const destinationHub = cityHubs.find(city => city.id === toId);
@@ -33,24 +37,24 @@ function JourneyPage({ summary }: { summary: RouteSummary }) {
     `Timetable sources: ${[...(journey?.sources.map(source => source.file) ?? []), ...(android ? [ANDROID_TIMETABLE_NAME] : [])].join(', ')}`,
     '', 'Boarding point and listed departure:', 'PDF page or app trip reference:', 'Correction and supporting evidence:',
   ].join('\r\n'));
-  return <article className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6 sm:py-9">
+  return <article className="page-width timetable">
     <SEO title={`${label} ${hasPublishedDepartures ? 'Bus Timetable' : 'Bus Connection'} | ${hasHaryanaRoadways ? 'Haryana Roadways' : 'HaryanaBus'}`}
       description={hasPublishedDepartures
-        ? `Find ${label} bus departures with boarding points, operators, service days, and timetable sources.`
+        ? pilotDescription ?? `Find ${label} bus departures with boarding points, operators, service days, and timetable sources.`
         : `Check published bus coverage for ${label}, the reverse connection, and official bus stand enquiries.`}
       path={path} noIndex={!hasPublishedDepartures} />
     <Breadcrumbs trail={[{ path: '/routes', name: 'Routes' },
       ...(hub ? [{ path: hub.path, name: hub.name }] : []), { path, name: label }]} />
-    <header className="space-y-2">
-      <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">{label} {pageType}</h1>
-      {hasPublishedDepartures && <p className="max-w-2xl text-sm text-slate-700 sm:text-base">
-        Times are departures from the listed boarding point. Check the service day and confirm with the bus stand before travel.
+    <header className="journey-intro">
+      <h1 className="journey-title">{label} {pageType}</h1>
+      {hasPublishedDepartures && <p className="journey-note">
+        Times are departures from the listed boarding point. Confirm your service day with the bus stand.
       </p>}
     </header>
     {!hasPublishedDepartures ? <section aria-labelledby="departure-coverage" className="space-y-2 rounded-lg border bg-white p-4">
       <h2 id="departure-coverage" className="text-lg font-semibold">No published through departure</h2>
       <p className="text-slate-700">The reviewed timetables contain no through departure from {from} to {to}. Ask the bus stand about current service or connections.</p>
-    </section> : journey ? <PublishedDepartures journey={journey} />
+    </section> : journey ? <PublishedDepartures journey={journey} excludeReferences={snippetPilot} />
       : failed ? <p role="alert">Could not load this timetable. <button className="min-h-11 underline" onClick={retry}>Try again</button> or <a className="underline" href={path}>open the complete page</a>.</p>
       : <p role="status">Loading timetable…</p>}
     <section aria-labelledby="travel-help" className="space-y-2 text-sm text-slate-700">
@@ -65,27 +69,41 @@ function JourneyPage({ summary }: { summary: RouteSummary }) {
         {journey && <li><a href={`${CONTACT_EMAIL_LINK}?subject=${issueSubject}&body=${issueBody}`}>Report a timetable issue</a></li>}
         <li><Link to={searchUrl}>Search {label}</Link></li>
       </ul>
-      <details className="rounded-lg border bg-white px-3">
-        <summary className="cursor-pointer py-2 font-medium text-slate-950">Schedule and source notes</summary>
+      <details className="source-notes">
+        <summary className="min-h-11 cursor-pointer py-3 font-medium text-slate-950">Schedule and source notes</summary>
         <div className="space-y-2 pb-3">
           <p>{hasPublishedDepartures
-            ? 'These records describe published schedules. Open a departure’s source to see any listed stop times. Confirm current operation with the bus stand.'
+            ? 'These records describe published schedules. Open Trip details to see any listed stop times. Confirm current operation with the bus stand.'
             : 'The depot directory is one source of schedule information. Check with the bus stand for service beyond this collection.'}</p>
           <p><a href={OFFICIAL_TIMETABLE_DIRECTORY_URL} className="text-blue-700 underline underline-offset-4">Haryana Roadways depot timetable directory</a></p>
-          {android && <p><a href={ANDROID_TIMETABLE_APP_URL} className="text-blue-700 underline underline-offset-4">{ANDROID_TIMETABLE_NAME}</a>
-            {' · Android timetable version '}{android.version}</p>}
-          {journey && <ul className="space-y-3">
-            {journey.sources.map(source => <li key={source.sha256} className="border-t pt-2">
-              <p className="font-medium">{source.file}</p>
-              <p><DocumentLink source={source} /></p>
-              <p>Document checked {source.documentCheckedOn
-                ? <time dateTime={source.documentCheckedOn}>{source.documentCheckedOn}</time> : 'on an unrecorded date'}. {source.publicationDate
-                  ? `Publication date ${source.publicationDate}.` : 'Publication date unavailable.'}
-                {source.effectiveDate && ` Effective date ${source.effectiveDate}.`}</p>
-              <p className="break-all text-xs">Archive SHA-256 <code>{source.sha256}</code></p>
+          {android && <p className="app-source"><a href={ANDROID_TIMETABLE_APP_URL}>{ANDROID_TIMETABLE_NAME}</a>
+            <span>Android timetable version {android.version}</span></p>}
+          {journey && <ul className="documents">
+            {journey.sources.map(source => <li key={source.sha256}>
+              <h3>{documentTitle(source.file)}</h3>
+              <p className={source.versionStatus === 'byte-match' ? '' : 'caution'}>
+                {source.versionStatus === 'byte-match' ? 'Official PDF matches the archive.'
+                  : source.versionStatus === 'different-version' ? 'The current PDF differs from the archive. Page numbers refer to the archived version.'
+                    : 'The current PDF version is unverified.'}
+              </p>
+              <p>{source.documentCheckedOn && <>Checked <time dateTime={source.documentCheckedOn}>{source.documentCheckedOn}</time>. </>}
+                {source.publicationDate ? `Published ${source.publicationDate}.` : 'Publication date unavailable.'}
+                {source.effectiveDate && ` Effective ${source.effectiveDate}.`}</p>
+              <DocumentLink source={source} />
             </li>)}
           </ul>}
-          <p>Timetable snapshot <code>{publicSnapshotId.slice(0, 12)}</code></p>
+          <details className="technical">
+            <summary>Technical details and archive references</summary>
+            <dl>
+              <dt>Timetable snapshot</dt>
+              <dd><code><TechnicalReference exclude={snippetPilot}>{publicSnapshotId}</TechnicalReference></code></dd>
+            </dl>
+            {journey?.sources.map(source => <dl key={source.sha256}>
+              <dt>Source file</dt><dd>{source.file}</dd>
+              <dt>Archive SHA-256</dt>
+              <dd><code><TechnicalReference exclude={snippetPilot}>{source.sha256}</TechnicalReference></code></dd>
+            </dl>)}
+          </details>
         </div>
       </details>
     </section>
