@@ -2,7 +2,7 @@
 import argparse
 import json
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 
 def verify(base_url):
@@ -35,14 +35,15 @@ def verify(base_url):
         assert '00:40' in katra.inner_text()
         assert 'From ISBT Kashmiri Gate, Delhi' in katra.inner_text()
         assert page.get_by_text('To Ludhiana', exact=True).count() > 0
-        baseline = page.locator('[data-service-id]').count()
+        baseline = 117
+        expect(page.locator('[data-service-id]')).to_have_count(baseline)
         canonical = page.locator('link[rel="canonical"]').get_attribute('href')
         for query in ['from=DELHI&to=LUDHIYANA', 'from=%20Delhi%20&to=%20Ludhiana%20', 'from=delhi&to=ludhiana']:
             page.goto(base_url + '/search?' + query, wait_until='networkidle')
-            assert page.locator('[data-service-id]').count() == baseline
+            expect(page.locator('[data-service-id]')).to_have_count(baseline)
             assert page.locator('link[rel="canonical"]').get_attribute('href') == canonical
             page.reload(wait_until='networkidle')
-            assert page.locator('[data-service-id]').count() == baseline
+            expect(page.locator('[data-service-id]')).to_have_count(baseline)
         for legacy in ['ISBTDelhi', 'ISBT%20Delhi', 'ISBTKashmiriGate', 'ISBT%20DelhiAm']:
             page.goto(base_url + '/search?from=' + legacy + '&to=Ludhiana', wait_until='networkidle')
             page.get_by_text('Towards Katra · via Ludhiana', exact=True).first.wait_for()
@@ -55,12 +56,15 @@ def verify(base_url):
         mathura = page.locator('[data-service-id="bhiwani_bus_schedule:329"]')
         assert mathura.get_by_text('04:30', exact=True).first.is_visible()
         assert mathura.get_by_text('Towards Mathura · via Ballabgarh', exact=True).is_visible()
-        mathura.locator('summary').click()
+        mathura.locator('summary').filter(has_text='Trip details').click()
         assert mathura.get_by_role('list', name='Stops in travel order').get_by_text('08:30', exact=True).is_visible()
         page.goto(base_url + '/search?from=ballabgarh&to=mathura', wait_until='networkidle')
         intermediate = page.locator('[data-service-id="android:410:7"]')
         assert intermediate.get_by_text('08:30', exact=True).first.is_visible()
-        assert intermediate.get_by_text('Android timetable', exact=True).is_visible()
+        intermediate.locator('summary').filter(has_text='Trip details').click()
+        assert intermediate.get_by_text('Android timetable 1.1.6').is_visible()
+        assert intermediate.get_by_text('Published stop times · Trip 410', exact=True).is_visible()
+        assert intermediate.get_by_role('link', name='Haryana Roadways & Metro Info').is_visible()
         page.goto(base_url + '/search?from=Singhu%20Border&to=Samalkha', wait_until='networkidle')
         assert page.get_by_text('No matching timetable found', exact=True).count() == 1
         assert page.locator('[data-service-id]').count() == 0

@@ -13,14 +13,14 @@ export default function Breadcrumbs({ trail }: { trail: Crumb[] }) {
     })),
   };
   return <>
-    <nav aria-label="Breadcrumb" className="text-sm text-slate-700">
+    <nav aria-label="Breadcrumb" className="crumbs">
       <ol className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         {items.map(({ path, name }, index) => (
-          <li key={path} className="flex gap-2">
-            {index > 0 && <span aria-hidden="true">/</span>}
+          <li key={path} className="flex min-w-0 gap-2">
+            {index > 0 && <span aria-hidden="true">›</span>}
             {index === items.length - 1
               ? <span aria-current="page">{name}</span>
-              : <Link to={path} className="text-blue-700 underline underline-offset-4">{name}</Link>}
+              : <Link to={path}>{name}</Link>}
           </li>
         ))}
       </ol>

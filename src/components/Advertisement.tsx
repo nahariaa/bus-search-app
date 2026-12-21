@@ -18,12 +18,23 @@ function AdSlot({ client, placement, slot, pending, inList }: {
     if (collapsed || !container || !target) return;
 
     let stop: (() => void) | undefined;
+    const belowViewport = () => container.getBoundingClientRect().top >= document.documentElement.clientHeight;
     const fail = () => {
       stop?.();
       stop = undefined;
-      // Removing space below the viewport cannot move visible passenger content.
-      const belowViewport = container.getBoundingClientRect().top >= document.documentElement.clientHeight;
-      setStatus(belowViewport ? 'collapsed' : 'empty');
+      if (belowViewport()) {
+        setStatus('collapsed');
+        return;
+      }
+      setStatus('empty');
+      if (!inList) return;
+      // Keep visible rows anchored, including during a touch. Reclaim the gap
+      // only after the rider scrolls back up and the whole slot is below view.
+      const reclaim = () => {
+        if (belowViewport()) setStatus('collapsed');
+      };
+      document.addEventListener('scrollend', reclaim);
+      stop = () => document.removeEventListener('scrollend', reclaim);
     };
     const unsubscribe = watchAdConsent(allowed => {
       stop?.();
@@ -78,7 +89,7 @@ function AdSlot({ client, placement, slot, pending, inList }: {
     });
     const unsubscribeFailure = watchAdScriptFailure(fail);
     return () => { unsubscribe(); unsubscribeFailure(); stop?.(); };
-  }, [client, collapsed, placement, slot]);
+  }, [client, collapsed, inList, placement, slot]);
 
   if (collapsed) return null;
   const filled = status === 'filled';

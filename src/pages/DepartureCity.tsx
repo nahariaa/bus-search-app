@@ -18,7 +18,7 @@ function CityPage({ city }: { city: typeof cityHubs[number] }) {
     .sort((a, b) => a.to.localeCompare(b.to));
   const published = departures.filter(route => route.hasPublishedDepartures);
   const unlisted = departures.filter(route => !route.hasPublishedDepartures);
-  return <article className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6 sm:py-9">
+  return <article className="page-width directory city-page space-y-5">
     <SEO title={`Bus Departures from ${name} | HaryanaBus`}
       description={`Browse bus connections from the ${name} depot area, with published departure times and boarding points where listed.`}
       path={path} />

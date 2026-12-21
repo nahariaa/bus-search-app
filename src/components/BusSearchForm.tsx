@@ -1,10 +1,9 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { analyticsChoice, trackSearch } from '@/lib/analytics';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
 import PlaceInput from './PlaceInput';
-import { Label } from '@/components/ui/label';
-import { Bus, MapPin, ArrowLeftRight } from 'lucide-react';
-import { toast } from '@/hooks/use-toast';
+import { ArrowLeftRight, Search } from 'lucide-react';
+import './journey-form.css';
 import { useSearchData } from '@/hooks/use-search-data';
 
 interface BusSearchFormProps {
@@ -18,98 +17,90 @@ const BusSearchForm = ({ initialFrom = '', initialTo = '' }: BusSearchFormProps)
   const navigate = useNavigate();
   const { data, loading, failed, start } = useSearchData();
   const statusId = useId();
+  const editing = useRef(false);
+  const pending = useRef<symbol>();
+  const [error, setError] = useState<{ id: string; text: string }>();
+  const cancelSubmit = () => {
+    pending.current = undefined;
+    setError(undefined);
+  };
+  const beginSearch = () => {
+    if (!editing.current) trackSearch('search_start');
+    editing.current = true;
+  };
+  useEffect(() => {
+    if (failed) trackSearch('search_load_error');
+  }, [failed]);
 
   const origins = useMemo(() => data?.boardingPoints() ?? [], [data]);
   const destinations = useMemo(() => data?.destinationsFrom(fromCity) ?? [], [data, fromCity]);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    const engine = data ?? await start();
-    if (!engine) return;
-    const from = engine.canonicalPlaceName(fromCity);
-    const to = engine.canonicalPlaceName(toCity);
+    if (pending.current) return;
+    const form = e.currentTarget;
+    const request = pending.current = Symbol();
+    const consented = analyticsChoice() === 'yes';
+    const places = data ?? await start();
+    if (!form.isConnected || pending.current !== request) return;
+    if (!places) return cancelSubmit();
+    const from = places.canonicalPlaceName(fromCity);
+    const to = places.canonicalPlaceName(toCity);
+
+    if (!from || !to || places.locationKey(from) === places.locationKey(to)) {
+      pending.current = undefined;
+      const id = !from ? 'from-city' : 'to-city';
+      setError({ id, text: !from ? 'Enter a boarding point.' : !to ? 'Enter a destination.'
+        : 'Choose a destination different from the boarding point.' });
+      form.querySelector<HTMLInputElement>(`#${id}`)?.focus();
+      return;
+    }
+
     setFromCity(from);
     setToCity(to);
-
-    if (!from || !to) {
-      toast({
-        title: "Missing Information",
-        description: "Enter a boarding point and destination.",
-        variant: "destructive"
-      });
-      return;
+    if (consented) {
+      beginSearch();
+      trackSearch('search_submit');
     }
-
-    if (engine.locationKey(from) === engine.locationKey(to)) {
-      toast({
-        title: "Invalid Route",
-        description: "Choose a different boarding point or destination.",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    navigate(engine.buildSearchUrl(from, to));
+    navigate(places.buildSearchUrl(from, to), { state: { timetableSubmit: true } });
   };
 
   const swapCities = () => {
+    cancelSubmit();
     const temp = fromCity;
     setFromCity(toCity);
     setToCity(temp);
   };
 
-  return (
-    <div className="w-full max-w-2xl mx-auto">
-      <form onSubmit={handleSearch} onFocusCapture={() => { if (!data && !loading && !failed) void start(); }} className="space-y-6">
-        <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-end md:gap-3">
-          <div className="space-y-2">
-            <Label htmlFor="from-city" className="text-sm font-medium text-gray-700">
-              Boarding From
-            </Label>
-            <div className="relative">
-              <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <PlaceInput id="from-city" value={fromCity} onChange={setFromCity}
-                available={origins} suggest={data?.placeSuggestions} statusId={statusId} placeholder="Enter departure city or terminal" />
-            </div>
-          </div>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={swapCities}
-            className="h-11 w-11 justify-self-center rounded-full text-blue-700 md:mb-0.5"
-            aria-label="Swap boarding point and destination"
-          >
-            <ArrowLeftRight aria-hidden="true" />
-          </Button>
-
-          <div className="space-y-2">
-            <Label htmlFor="to-city" className="text-sm font-medium text-gray-700">
-              Where are you going?
-            </Label>
-            <div className="relative">
-              <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <PlaceInput id="to-city" value={toCity} onChange={setToCity}
-                available={destinations} suggest={data?.placeSuggestions} statusId={statusId} placeholder="Enter destination city or stop" />
-            </div>
-          </div>
-        </div>
-
-        <Button
-          type="submit"
-          className="w-full h-14 text-lg font-semibold bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 focus:ring-4 focus:ring-blue-300 transition-all duration-200"
-        >
-          <Bus className="mr-3 h-5 w-5" />
-          Find Buses
-        </Button>
-      </form>
-      <div id={statusId} aria-live="polite" aria-atomic="true" className="text-sm text-slate-700">
-        {loading && <p role="status">Loading search timetables. You can keep typing.</p>}
-        {failed && <p role="alert">Could not load search timetables. <button type="button" className="min-h-11 underline" onClick={() => void start()}>Try again</button> or <a href="/routes" className="underline">browse published routes</a>.</p>}
+  return <div className="journey-form">
+    <form onSubmit={handleSearch} onChangeCapture={beginSearch}
+      onFocusCapture={() => { if (!data && !loading && !failed) void start(); }}>
+      <div className="journey-fields">
+        <PlaceInput id="from-city" label="Boarding From" value={fromCity}
+          onChange={value => { cancelSubmit(); setFromCity(value); }}
+          prefilled={Boolean(initialFrom) && initialFrom === fromCity}
+          available={origins} suggest={data?.placeSuggestions} statusId={statusId}
+          placeholder="City or terminal" error={error?.id === 'from-city' ? error.text : undefined} />
+        <button type="button" className="swap" onClick={swapCities} aria-label="Swap boarding point and destination">
+          <ArrowLeftRight aria-hidden="true" />
+        </button>
+        <PlaceInput id="to-city" label="Where are you going?" value={toCity}
+          onChange={value => { cancelSubmit(); setToCity(value); }}
+          prefilled={Boolean(initialTo) && initialTo === toCity}
+          available={destinations} suggest={data?.placeSuggestions} statusId={statusId}
+          placeholder="City or stop" error={error?.id === 'to-city' ? error.text : undefined} />
       </div>
+      <button type="submit" className="find">
+        {loading ? <span aria-hidden="true" className="spinner" /> : <Search aria-hidden="true" />}
+        Find Buses
+      </button>
+    </form>
+    <div id={statusId} aria-live="polite" aria-atomic="true">
+      {loading && <p role="status" className="sr-only">Loading place suggestions. You can keep typing.</p>}
+      {failed && <p className="recovery" role="alert">Could not load place suggestions. <button type="button"
+        onClick={() => void start()}>Try again</button> or <a href="/routes">browse published routes</a>.</p>}
     </div>
-  );
+  </div>;
 };
 
 export default BusSearchForm;

@@ -11,7 +11,7 @@ interface InformationPageProps {
 }
 
 const InformationPage = ({ heading, title, description, path, revised, children }: InformationPageProps) => (
-  <article className="mx-auto max-w-3xl px-4 py-7 sm:px-6 sm:py-12">
+  <article className="page-width information">
     <SEO title={title} description={description} path={path} />
     <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{heading}</h1>
     <p className="mt-2 text-sm text-slate-600">

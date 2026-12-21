@@ -66,7 +66,11 @@ def main():
                   'pages': results}
         browser.close()
     assets = Path(args.directory, 'assets')
-    for label, pattern in [('startup', 'index-*.js'), ('deferredSearch', 'search-engine-*.js')]:
+    for label, pattern in [('startup', 'index-*.js'), ('deferredSearch', 'search-engine-*.js'),
+                           ('suggestions', 'search-places-*.js'), ('sharedResolver', 'place-lookup-*.js'),
+                           ('delhiLudhiana', 'delhi-to-ludhiana-*.js')]:
+        if not list(assets.glob(pattern)) and label in ('suggestions', 'sharedResolver'):
+            continue  # Builds before the suggestion split.
         (asset,) = assets.glob(pattern)
         content = asset.read_bytes()
         report[label] = {'name': asset.name, 'bytes': len(content), 'gzipBytes': len(gzip.compress(content))}

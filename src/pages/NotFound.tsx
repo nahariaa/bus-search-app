@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import SEO from '@/components/SEO';
 
 const NotFound = () => (
-  <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+  <div className="page-width information">
     <SEO
       title="Page not found | HaryanaBus"
       description="Find published Haryana Roadways bus timetables on HaryanaBus."

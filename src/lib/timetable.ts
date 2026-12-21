@@ -1,11 +1,7 @@
 import snapshot from '../data/timetable.json';
+import { createPlaceLookup, type Place } from './place-lookup';
 
-export interface Place {
-  id: string;
-  name: string;
-  aliases: string[];
-  members: string[];
-}
+export { cleanLocation, type Place } from './place-lookup';
 
 export interface BusRoute {
   id: string;
@@ -38,20 +34,8 @@ interface AndroidItinerary {
 
 export const snapshotId = snapshot.id;
 export const places: Place[] = snapshot.places;
-export const placesById = new Map(places.map(place => [place.id, place]));
-export const cleanLocation = (value: string) => value.trim().replace(/\s+/g, ' ');
-const normalized = (value: string) => cleanLocation(value).toLowerCase();
-const placeLookup = new Map<string, Place>();
-for (const place of places) {
-  for (const alias of [place.id, place.name, ...place.aliases]) placeLookup.set(normalized(alias), place);
-}
-
-export const resolvePlace = (value: string): Place | undefined => placeLookup.get(normalized(value));
-export const locationKey = (value: string): string => resolvePlace(value)?.id ?? normalized(value);
-export const canonicalPlaceName = (value: string) => resolvePlace(value)?.name ?? cleanLocation(value);
-export const placeName = (id: string) => placesById.get(id)?.name ?? id;
-export const placeIncludes = (queryId: string, actualId: string) =>
-  queryId === actualId || !!placesById.get(queryId)?.members.includes(actualId);
+export const { placesById, resolvePlace, locationKey, canonicalPlaceName, placeName, placeIncludes,
+  placeSuggestions, buildSearchUrl } = createPlaceLookup(places);
 
 type PackedService = [string, string, string, string[], string, string, string, string[], string, string, string, number, string[], number, number?];
 type PackedAndroidTrip = [number, [placeId: string, label: string, time: string][]];

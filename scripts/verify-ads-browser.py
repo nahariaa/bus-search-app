@@ -61,7 +61,8 @@ TCF_GRANT = {'gdprApplies': True, 'cmpStatus': 'loaded',
 
 def intercept_context(browser, base, width=390, height=720, region='india', outcome='filled',
                       block_cmp=False, gpc=False, opted_out=False):
-    context = browser.new_context(viewport={'width': width, 'height': height}, service_workers='block')
+    context = browser.new_context(viewport={'width': width, 'height': height}, service_workers='block',
+                                  has_touch=width < 600)
     requested = []
     context.add_init_script(f'window.mockAdOutcome = {json.dumps(outcome)};')
     context.add_init_script("""window.adScenarioLayoutShift = 0;
@@ -180,6 +181,8 @@ def verify_route(browser, base, width, journeys):
         expect(slot.locator('[data-mock-creative]')).to_be_visible()
     assert page.evaluate('mockAdSlots') == ['0000000002', '0000000003']
     assert_layout(page, rows, baseline)
+    if page.locator('.nav-switch summary').is_visible():
+        page.locator('.nav-switch summary').click()
     page.get_by_role('navigation', name='Main navigation').get_by_role('link', name='About').click()
     page.go_back()
     expect(page.locator(rows)).to_have_count(len(journeys[LONG_ROUTE]))
@@ -298,6 +301,42 @@ def verify_early_opt_out(browser, base):
         context.close()
 
 
+def verify_tied_departures(browser, base, width):
+    context, requested = intercept_context(browser, base, width=width, height=520, outcome='manual')
+    page = context.new_page()
+    page.goto(base + '/routes/jind-to-chandigarh', wait_until='networkidle')
+    rows = page.locator('li[data-service-id]')
+    expect(rows).to_have_count(54)
+    assert [rows.nth(i).locator('summary time').inner_text() for i in (4, 5)] == ['06:20', '06:20']
+    inline = page.locator('[data-ad-placement$=":routeInline"]')
+    assert inline.evaluate('el => el.parentNode.previousElementSibling.dataset.serviceId') == 'android:343:3'
+    rows.nth(4).evaluate('r => r.scrollIntoView()')
+    expect(inline.locator(AD)).to_have_attribute('data-mock-requested', 'true')
+    before = positions(page, 'li[data-service-id]')
+    anchor = page.evaluate('scrollY')
+    if width < 600:
+        cdp = context.new_cdp_session(page)
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': 65, 'y': 50}]})
+    page.evaluate("finishMockAds('unfilled')")
+    expect(inline.locator(AD)).to_have_count(0)
+    assert inline.bounding_box()['height'] == 288 and page.evaluate('scrollY') == anchor
+    assert_layout(page, 'li[data-service-id]', before)
+    if width < 600:
+        # Cancel the gesture after measuring the held touch. A completed tap
+        # would intentionally open the trip and change the height of row five.
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchCancel', 'touchPoints': []})
+    rows.nth(6).evaluate('r => r.scrollIntoView()')
+    expect(inline).to_have_count(1)
+    assert_layout(page, 'li[data-service-id]', before)
+    page.evaluate('scrollTo(0, 0)')
+    expect(inline).to_have_count(0)
+    assert positions(page, 'li[data-service-id]')[:6] == before[:6]
+    rows.nth(6).evaluate('r => r.scrollIntoView()')
+    assert page.evaluate('mockAdSlots') == ['0000000002']
+    assert requested == ['/api/ad-region', ADS_HOST]
+    context.close()
+
+
 def verify_failure(browser, base, outcome, visible):
     context, requested = intercept_context(browser, base, height=400,
                                            outcome='blocked' if outcome == 'blocked' else 'manual')
@@ -361,6 +400,8 @@ def verify(base, enabled):
                 verify_home(browser, base, width, region)
         for width in (320, 1280):
             verify_route(browser, base, width, journeys)
+        for width in (360, 390, 1280):
+            verify_tied_departures(browser, base, width)
         for outcome in ('unfilled', 'blocked', 'timeout'):
             for visible in (False, True):
                 verify_failure(browser, base, outcome, visible)

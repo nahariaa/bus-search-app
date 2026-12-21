@@ -1,5 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import InformationPage from '@/components/InformationPage';
+import { AnalyticsChoices } from '@/components/Analytics';
+import { analyticsConfigured } from '@/lib/analytics';
 import RegionalAdChoices from '@/components/RegionalAdChoices';
 import { CONTACT_EMAIL, CONTACT_EMAIL_LINK } from '@/lib/site';
 import { adsConfig, getAdPrivacy, getInitialAdPrivacy, openAdPrivacyChoices, startAdConsent,
@@ -28,7 +30,7 @@ const Privacy = () => (
     title="Privacy | HaryanaBus"
     description="How HaryanaBus handles timetable searches, hosting requests, browser storage, and enquiries sent by email."
     path="/privacy"
-    revised="2026-11-27"
+    revised={analyticsConfigured ? '2026-12-19' : '2026-11-27'}
   >
     <h2>Timetable searches and browser history</h2>
     <p>
@@ -46,10 +48,25 @@ const Privacy = () => (
       See <a href="https://vercel.com/legal/privacy-notice">Vercel’s privacy notice</a>.
     </p>
 
-    <h2>Cookies, analytics and ads</h2>
+    {analyticsConfigured && <>
+      <h2>Optional Google Analytics</h2>
+      <p>Analytics is off until you allow it. We save your choice in this browser, separately from ads.
+        Global Privacy Control keeps analytics off. You can use every timetable without allowing analytics.</p>
+      <p>If you agree, Google Analytics uses first-party cookies to measure visits, public page paths,
+        device information, selected search engine referrals and how often searches start, finish, fail or return no matches.
+        We send result count ranges and omit typed search text and URL parameters from our events.
+        A published timetable’s path can identify the route you viewed.</p>
+      <p>Google receives network information such as your IP address when its tag loads.
+        We disable Google signals and ad personalization for this measurement. Turning analytics off stops
+        future measurement here. You can clear existing cookies in your browser settings.
+        {' '}<a href="https://policies.google.com/technologies/partner-sites">How Google uses partner site data</a></p>
+      <AnalyticsChoices settings />
+    </>}
+    <h2>Advertising and cookies</h2>
     {adsConfig ? <>
       <p>The homepage can show a Google AdSense display ad after the departure-city links, before Popular Routes.
-        Published route timetables with at least six departures can show an ad after the fifth departure.
+        Published route timetables with at least six departures can show an ad after the fifth departure
+        and all others at that time, only if a later departure remains.
         Timetables with at least 25 departures can show a second ad after the timetable and related links.</p>
       <p>HaryanaBus uses the approximate country provided by Vercel to choose which advertising controls apply.
         In India and other countries outside the EEA, UK and Switzerland, ads are on by default. Use the controls
@@ -61,10 +78,10 @@ const Privacy = () => (
         ad requests.</p>
       <p>Google and other advertising partners may use cookies, device or browser identifiers, your IP address
         and page information to select, deliver and personalize ads, measure their performance and detect
-        invalid traffic. HaryanaBus uses no separate visitor analytics or third-party error reporting.</p>
+        invalid traffic. HaryanaBus uses no third-party error reporting.</p>
       <p><a href="https://policies.google.com/technologies/partner-sites">How Google uses information from partner sites</a></p>
       <PrivacyChoices />
-    </> : <p>
+    </> : analyticsConfigured ? <p>HaryanaBus runs without ads or third-party error reporting.</p> : <p>
       The HaryanaBus application uses no cookies or persistent browser storage. Your browser may cache site files.
       HaryanaBus currently runs without ads, visitor analytics scripts or third-party error reporting. The site
       serves its own assets. If you follow an external link, the destination handles your visit under its own privacy practices.

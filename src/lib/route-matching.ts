@@ -1,7 +1,7 @@
 import { busRoutes, type BusRoute } from './bus-routes';
-import { cleanLocation, locationKey, placeIncludes, placeName, placesById, resolvePlace } from './timetable';
+import { locationKey, placeIncludes, placeName, placesById } from './timetable';
 
-export { cleanLocation, locationKey } from './timetable';
+export { cleanLocation, locationKey, placeSuggestions, buildSearchUrl } from './timetable';
 
 const valid = (route: BusRoute) => /^([01]\d|2[0-3]):[0-5]\d$/.test(route.departureTime) && route.fromId && route.toId;
 const byOrigin = new Map<string, BusRoute[]>();
@@ -42,18 +42,6 @@ export function destinationsFrom(from: string, records: BusRoute[] = busRoutes):
   const fromId = locationKey(from);
   const ids = matchRoutes(from, undefined, records).flatMap(route => [route.toId, ...route.viaIds]);
   return publishedNames(ids.filter(id => !placeIncludes(fromId, id)));
-}
-
-export function placeSuggestions(query: string, available: string[]): string[] {
-  const term = cleanLocation(query).toLowerCase();
-  return available.filter(name => {
-    const place = resolvePlace(name);
-    return [name, place?.id ?? '', ...(place?.aliases ?? [])].some(alias => alias.toLowerCase().includes(term));
-  });
-}
-
-export function buildSearchUrl(from: string, to: string): string {
-  return `/search?${new URLSearchParams({ from: locationKey(from), to: locationKey(to) })}`;
 }
 
 export { routeMatchLabel } from './route-label';

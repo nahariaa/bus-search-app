@@ -2,21 +2,61 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
-import { matchRoutes, buildSearchUrl, routeMatchLabel } from '../src/lib/route-matching';
+import { boardingPoints, destinationsFrom, matchRoutes, buildSearchUrl, routeMatchLabel, placeSuggestions } from '../src/lib/route-matching';
+import * as suggestions from '../src/lib/search-places';
 import { cityHubs, depotPlaceIds, routePages, routeManifest, validateRouteManifest } from '../src/lib/route-pages';
-import { snapshotId } from '../src/lib/timetable';
+import { canonicalPlaceName, locationKey, places, snapshotId } from '../src/lib/timetable';
+import { listedDepartureDescription } from '../src/lib/timetable-description';
 import { operatorLabel } from '../src/lib/route-label';
 import { routeInventory } from './route-inventory';
 import { routeConflicts } from '../src/lib/timetable-evidence';
+import { searchSources } from '../src/lib/search-engine';
+import { inlineAdAfter } from '../src/lib/inline-ad';
 
 const report = JSON.parse(readFileSync('dist/generated-pages.json', 'utf8'));
 const escape = (text: string) => text.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#x27;' })[char]!);
+
+test('suggestions are snapshot-only place references with complete, ordered matcher coverage', () => {
+  const index = JSON.parse(readFileSync('.tools/generated/search-places.json', 'utf8'));
+  assert.deepEqual(Object.keys(index).sort(), ['journeys', 'places', 'snapshotId']);
+  assert.equal(index.snapshotId, snapshotId);
+  assert.deepEqual(index.places, places);
+  assert.ok(index.journeys.flat().every((i: number) => Number.isInteger(i) && places[i]));
+  const origins = boardingPoints();
+  assert.deepEqual(suggestions.boardingPoints(), origins);
+  for (const from of origins) {
+    assert.equal(placeSuggestions(from, origins)[0], from);
+    assert.equal(suggestions.placeSuggestions(from, origins)[0], from);
+    const expected = destinationsFrom(from);
+    for (const to of expected) {
+      assert.equal(placeSuggestions(to, expected)[0], to, from);
+      assert.equal(suggestions.placeSuggestions(to, suggestions.destinationsFrom(from))[0], to, from);
+    }
+    assert.deepEqual(suggestions.destinationsFrom(from), expected, from);
+    assert.deepEqual(suggestions.destinationsFrom(locationKey(from)), expected, from);
+  }
+  for (const place of places) {
+    for (const input of [place.name, place.id, ...place.aliases]) {
+      assert.equal(suggestions.canonicalPlaceName(input), canonicalPlaceName(input));
+      assert.equal(suggestions.locationKey(input), locationKey(input));
+      assert.equal(suggestions.buildSearchUrl(input, 'Ludhiyana'), buildSearchUrl(input, 'Ludhiyana'));
+    }
+  }
+  for (const input of ['', 'isbt', 'del', 'Gurgaon', 'Ludhiyana', ' SKK Delhi ', 'Singhu Border']) {
+    assert.deepEqual(suggestions.placeSuggestions(input, origins), placeSuggestions(input, origins));
+    assert.deepEqual(suggestions.destinationsFrom(input), destinationsFrom(input));
+  }
+  assert.ok(!routePages.some(page => page.fromId === 'delhi' && page.toId === 'katra'));
+  assert.ok(suggestions.destinationsFrom('Delhi').includes('Katra'));
+  assert.equal(matchRoutes('Delhi', 'Katra').length, 37);
+});
 
 test('every static journey has exactly the shared matcher records and displayed facts', () => {
   assert.equal(report.snapshotId, snapshotId);
   assert.equal(report.journeys.length, routeManifest.length);
   for (const journey of routePages) {
     const matched = matchRoutes(journey.fromId, journey.toId);
+    assert.deepEqual(journey.services, matched);
     const output = report.journeys.find((item: { path: string }) => item.path === journey.path);
     assert.deepEqual(output.serviceIds, matched.map(service => service.id));
     const html = readFileSync(`dist${journey.path}.html`, 'utf8');
@@ -28,18 +68,36 @@ test('every static journey has exactly the shared matcher records and displayed 
     matched.forEach((service, index) => {
       // React may insert comment boundaries between text nodes.
       const card = cards[index].replace(/<!--.*?-->/g, '');
-      for (const fact of [service.id, service.departureTime, service.from, service.to, service.typeOfService || 'Service type not published',
-        operatorLabel(service.operator), service.serviceDays.join(', ') || 'Days not published', service.sourceTimetable, service.operatingDepot || 'Not published',
+      const summary = card.split('</summary>')[0];
+      const conflict = [...routeConflicts.values()].find(item => item.serviceIds.includes(service.id));
+      assert.equal(summary.includes('Confirm the route via '), Boolean(conflict));
+      if (conflict) assert.ok(summary.includes(escape(`Confirm the route via ${conflict.publishedVia}`)));
+      for (const fact of [service.departureTime, service.from, routeMatchLabel(service), service.typeOfService,
+        ...(service.operator ? [operatorLabel(service.operator)] : []), service.serviceDays.join(', ') || 'Days unknown · Confirm before travel', 'Trip details']) {
+        assert.ok(summary.includes(escape(fact)), `${journey.path}: missing visible ${fact} on ${service.id}`);
+      }
+      assert.doesNotMatch(summary, /not published|source references|operating depot/i);
+      for (const fact of [service.id, operatorLabel(service.operator), service.sourceTimetable, service.operatingDepot || 'Not published',
+        'Timetable source', 'Source references', service.viaSource,
         ...(service.pdfPage ? [`PDF page ${service.pdfPage}`] : []), ...service.sourceRefs, ...(service.matchedVia ? [routeMatchLabel(service)] : [])]) {
         assert.ok(card.includes(escape(fact)), `${journey.path}: missing ${fact} on ${service.id}`);
       }
       if (service.via) assert.ok(card.includes(escape(service.via)));
       if (service.android) {
         assert.ok(card.includes('Haryana Roadways &amp; Metro Info'));
-        assert.ok(card.includes(`Timetable ${service.android.version} · Trip ${service.android.tripNumber}`));
+        assert.ok(card.includes(`Android timetable ${service.android.version}`));
+        assert.ok(card.includes(`Published stop times · Trip ${service.android.tripNumber}`));
       }
       const source = journey.sources.find(document => document.file === service.sourceTimetable);
       assert.equal(Boolean(source), Boolean(service.pdfPage));
+      if (source) {
+        const { file, officialIndex, officialUrl, versionStatus } = source;
+        assert.deepEqual(searchSources.get(file), { file, officialIndex, officialUrl, versionStatus });
+      }
+      if (source?.versionStatus === 'unchecked') {
+        assert.ok(card.includes(`href="${source.officialIndex}"`));
+        assert.ok(!card.includes(`${source.officialUrl}#page=`));
+      }
       if (source?.versionStatus === 'byte-match') assert.ok(card.includes(`${source.officialUrl}#page=${service.pdfPage}`));
       if (source?.versionStatus === 'different-version') {
         assert.ok(card.includes('archived PDF page') && card.includes(`href="${source.officialUrl}"`));
@@ -47,6 +105,74 @@ test('every static journey has exactly the shared matcher records and displayed 
       }
     });
   }
+});
+
+test('only the Hisar to Karnal public page excludes machine references from snippets', () => {
+  const pilot = routePages.find(page => page.slug === 'hisar-to-karnal')!;
+  const expected = [
+    ...pilot.services.flatMap(({ id, sourceRefs }) => [
+      ...sourceRefs.includes(id) ? [] : [id],
+      ...sourceRefs.length ? [sourceRefs.join(', ')] : [],
+    ]),
+    snapshotId, ...pilot.sources.map(source => source.sha256),
+  ];
+  for (const { path, file } of report.pages) {
+    const html = readFileSync('dist/' + file, 'utf8');
+    const values = path === pilot.path ? expected.map(escape) : [];
+    assert.equal((html.match(/data-nosnippet/g) ?? []).length, values.length, path);
+    assert.deepEqual([...html.matchAll(/<span data-nosnippet="">([^<]+)<\/span>/g)].map(m => m[1]), values, path);
+  }
+});
+
+test('pilot description follows listed departures and falls back for uncertain timetables', () => {
+  const pilot = routePages.find(page => page.slug === 'hisar-to-karnal')!;
+  const [first, app] = pilot.services;
+  const last = pilot.services[pilot.services.length - 1];
+  const describe = (...services: typeof pilot.services) => listedDepartureDescription({ ...pilot, services });
+  const description = describe(...pilot.services)!;
+  assert.match(description, /Hisar to Karnal departures as early as 10:35 and as late as 17:30/);
+  const html = readFileSync(`dist${pilot.path}.html`, 'utf8');
+  for (const key of ['name="description"', 'property="og:description"', 'name="twitter:description"']) {
+    assert.ok(html.includes(`${key} content="${escape(description)}"`), key);
+  }
+  const changed = describe({ ...first, departureTime: '06:07' }, app, { ...last, departureTime: '21:45' });
+  assert.equal(changed, description.replace('10:35', '06:07').replace('17:30', '21:45'));
+  assert.equal(describe(), undefined);
+  assert.equal(describe(first), undefined);
+  assert.equal(describe(first, first), undefined);
+  assert.equal(describe(last, first), undefined);
+  assert.equal(listedDepartureDescription({ ...pilot, routeNotice: 'Routing in dispute' }), undefined);
+  for (const change of [{ departureTime: '' }, { departureTime: '24:01' }, { departureTime: '11:60' },
+    { operator: 'PVT' }, { operator: '' }, { fromId: 'jind' }, { toId: 'delhi' }, { matchedVia: 'Karnal' }]) {
+    assert.equal(describe(first, { ...app, ...change }, last), undefined);
+  }
+});
+
+test('the inline slot never splits a tie or follows the final departure', () => {
+  const services = ['05:00', '05:15', '05:30', '06:20', '06:20', '06:20', '06:20', '07:00']
+    .map(departureTime => ({ departureTime }));
+  for (const count of [0, 5, 6, 7]) assert.equal(inlineAdAfter(services.slice(0, count)), null);
+  assert.equal(inlineAdAfter(services), 7);
+  assert.equal(inlineAdAfter([...services.slice(0, 5), services[7]]), 5);
+});
+
+test('each HTML ad boundary matches the final record at the fifth departure time', () => {
+  const enabled = readFileSync('dist/index.html', 'utf8').includes('data-ad-placement=');
+  const counts = new Map<number, number>();
+  for (const { path, fromId, toId } of routePages) {
+    const rows = matchRoutes(fromId, toId);
+    const html = readFileSync(`dist${path}.html`, 'utf8');
+    const expected = rows.findIndex((row, i) => i >= 5 && row.departureTime !== rows[4].departureTime);
+    const boundary = inlineAdAfter(rows);
+    assert.equal(boundary, expected < 0 ? null : expected, path);
+    const parts = html.split(`data-ad-placement="${path}:routeInline"`);
+    assert.equal(parts.length, enabled && boundary ? 2 : 1, path);
+    if (parts.length === 2) assert.equal(parts[0].split('data-service-id="').length - 1, expected, path);
+    assert.equal(html.split(`data-ad-placement="${path}:routeBottom"`).length,
+      enabled && rows.length >= 25 ? 2 : 1, path);
+    if (boundary) counts.set(boundary, (counts.get(boundary) ?? 0) + 1);
+  }
+  assert.deepEqual(counts, new Map([[5, 333], [6, 41], [7, 10]]));
 });
 
 test('selection fails clearly for unsupported journeys, invalid IDs and duplicate slugs or pairs', () => {

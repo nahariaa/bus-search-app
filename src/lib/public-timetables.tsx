@@ -22,6 +22,24 @@ export const publicSnapshotId = generated.snapshotId;
 export const InitialJourney = createContext<RoutePage | undefined>(undefined);
 const loaders = import.meta.glob<{ default: RoutePage }>('../../.tools/generated/routes/*.json');
 const cache = new Map<string, RoutePage>();
+const pending = new Map<string, Promise<RoutePage>>();
+
+// Share inline, in-flight and completed journeys with interactive search.
+export function loadPublicJourney(slug: string): Promise<RoutePage> {
+  const cached = cache.get(slug);
+  if (cached) return Promise.resolve(cached);
+  const request = pending.get(slug);
+  if (request) return request;
+  const load = loaders[`../../.tools/generated/routes/${slug}.json`];
+  if (!load) return Promise.reject(new Error('Missing journey'));
+  const promise = load().then(({ default: data }) => {
+    if (data.slug !== slug || !data.services.length) throw new Error('Invalid journey');
+    cache.set(slug, data);
+    return data;
+  }).finally(() => pending.delete(slug));
+  pending.set(slug, promise);
+  return promise;
+}
 
 export function usePublicJourney(slug: string, enabled: boolean) {
   const initialPage = useContext(InitialJourney);
@@ -34,10 +52,8 @@ export function usePublicJourney(slug: string, enabled: boolean) {
     let active = true;
     setFailed(false);
     if (initial) { cache.set(slug, initial); return; }
-    const cached = cache.get(slug);
-    if (cached) { setJourney(cached); return; }
-    loaders[`../../.tools/generated/routes/${slug}.json`]()
-      .then(({ default: data }) => { cache.set(slug, data); if (active) setJourney(data); })
+    loadPublicJourney(slug)
+      .then(data => { if (active) setJourney(data); })
       .catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [slug, initial, attempt, enabled]);
