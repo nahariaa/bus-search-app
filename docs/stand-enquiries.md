@@ -1,0 +1,16 @@
+# Bus stand enquiries
+
+The contact registry in `src/lib/stands.ts` is independent of timetable ingestion. Each stable stand ID currently has a matching place ID. An area can offer specific terminal options. Specific searches use only their own ID. Faridabad has a city listing with no terminal assignment. Karnal offers only the explicitly named Old Bus Stand. A place without a reviewed mapping gets the official directory. Search results use resolved endpoints, including when a service continues to another destination.
+
+## Refresh and corrections
+
+1. Triage wrong-number reports through the existing HaryanaBus email. Withhold a questionable line pending review. Keep reporter details, competing numbers and raw evidence out of the repository.
+2. Check both [Roadways stand enquiries](https://hartrans.gov.in/bus-stand-enquiry-numbers/) and [passenger enquiries](https://hartrans.gov.in/passenger-enquiry-telephone-numbers-at-bus-stands/). Check terminal and operator listings for the exact public desk and area code. Record raw digits, purpose, page URL, displayed update and actual check date privately. Resolve conflicts from specific authority evidence or withhold. Do not infer a terminal from a shared number.
+3. Review place relationships against the existing registry. Update lines and provenance, retain stand IDs and slugs, and increment the version. The date in this edition applies to the full inventory. Refresh it only after reviewing all entries together. For partial refreshes, give individual lines their own dates and group the displayed source checks accordingly.
+4. Run `npm run build` offline. The preparation step validates mappings and derives links from the existing matcher. Review the exact changed records, then refresh the SHA-256 fixture in `scripts/static-pages.test.ts` over UTF-8 JSON.stringify({ stands, sources }). The original route inventory has a separate fixture. Run `npm test`, `npm run test:static` and the browser checks in [static generation](static-generation.md). With the loopback server running, run `python scripts/verify-enquiries-browser.py --output <private-folder>`. Update inventory counts deliberately when adding or removing pages. Do not initiate calls during verification.
+
+## Privacy and measurement
+
+The application sends no call, copy or filter events. Analytics accepts only approved stand paths and static names. New pages have no manual ad placements. A provider may place Auto ads on pages that already load its script. Provider-side Auto ads and enhanced measurement rules are outside these local tests.
+
+After an authorized release, check actual indexed canonicals and crawl dates separately. Use Domain property Web reports with custom query filters for stand, adda, ISBT, contact, phone, enquiry, inquiry, helpline and Hindi variants. Compare consecutive complete 28-day windows after indexing with the pre-release windows, by page and query group. Track clicks, impressions, CTR and position. Separate timetable searches, unqualified terminal names and unrelated uses. Inspect Hisar and Bhiwani queries against actual landing pages, including home and hubs. Flag suppressed rows as unreported. Annotate the shared journey UI change on Hisar to Karnal, Kurukshetra to Hisar and Chandigarh to Gurugram when interpreting existing measurements.

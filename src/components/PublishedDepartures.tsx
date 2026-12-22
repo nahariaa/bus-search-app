@@ -9,7 +9,7 @@ export default function PublishedDepartures({ journey, excludeReferences }: {
   journey: RoutePage; excludeReferences?: boolean;
 }) {
   const sources = new Map(journey.sources.map(document => [document.file, document]));
-  const inlineAfter = inlineAdAfter(journey.services);
+  const inlineAfter = journey.corridor ? null : inlineAdAfter(journey.services);
   return <section aria-labelledby="departures-heading" className="schedule">
     <h2 id="departures-heading" className="list-title">
       <Clock3 aria-hidden="true" />Published departures <span>{journey.services.length}</span>

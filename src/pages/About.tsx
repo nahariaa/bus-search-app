@@ -1,5 +1,4 @@
 import InformationPage from '@/components/InformationPage';
-import { ANDROID_TIMETABLE_APP_URL, ANDROID_TIMETABLE_NAME } from '@/lib/android-source';
 import { BUS_STAND_ENQUIRIES_URL, CONTACT_EMAIL, CONTACT_EMAIL_LINK, PUBLISHER_NAME, SITE_DESCRIPTION } from '@/lib/site';
 
 const About = () => (
@@ -19,8 +18,7 @@ const About = () => (
 
     <h2>Where the timetables come from</h2>
     <p>
-      HaryanaBus uses archived <a href="https://hartrans.gov.in/bus-time-table-depot-wise/">depot timetable PDFs</a> and
-      the <a href={ANDROID_TIMETABLE_APP_URL}>{ANDROID_TIMETABLE_NAME}</a> Android timetable.
+      HaryanaBus uses archived <a href="https://hartrans.gov.in/bus-time-table-depot-wise/">depot timetable PDFs</a>.
       Open “Timetable source” on a departure to see its references, boarding point details and any available stop list.
     </p>
 

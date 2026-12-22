@@ -19,7 +19,8 @@ for (const { path, indexable } of staticPages) {
     : `<div id="root" data-rendered="true">${body}</div>`;
   // The current page alone hydrates from inline JSON; other journeys load on navigation.
   const data = journey ? `<script id="page-journey" type="application/json">${JSON.stringify(journey).replace(/</g, '\\u003c')}</script>` : '';
-  const html = template.replace('<!--app-head-->', () => head).replace('<div id="root"></div>', () => root + data);
+  const html = template.replace('<html lang="en">', path.startsWith('/hi') ? '<html lang="hi">' : '<html lang="en">')
+    .replace('<!--app-head-->', () => head).replace('<div id="root"></div>', () => root + data);
   const file = path === '/' ? 'dist/index.html' : `dist${path}.html`;
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, html);

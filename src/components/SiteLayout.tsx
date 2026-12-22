@@ -4,10 +4,12 @@ import Footer from './Footer';
 import { AnalyticsChoices, AnalyticsPage } from './Analytics';
 import { analyticsConfigured } from '@/lib/analytics';
 import Header from './Header';
+import { isHindi } from '@/lib/passenger-paths';
 
 const SiteLayout = () => {
   const { key, pathname } = useLocation();
   const navigationType = useNavigationType();
+  const hi = isHindi(pathname);
   const main = useRef<HTMLElement>(null);
   const previousKey = useRef(key);
 
@@ -21,15 +23,20 @@ const SiteLayout = () => {
   return (
     <div className="site flex min-h-screen flex-col">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:p-3">
-        Skip to main content
+        {hi ? 'मुख्य जानकारी पर जाएँ' : 'Skip to main content'}
       </a>
       {analyticsConfigured && <AnalyticsPage />}
-      <Header />
+      {hi ? <header className="bg-slate-950 text-white"><nav className="page-width flex flex-wrap items-center justify-between gap-3 py-4">
+        <a href="/hi" className="text-xl font-bold">हरियाणा बस</a>
+        <a href="/" className="underline">बस खोजें (अंग्रेज़ी)</a>
+      </nav></header> : <Header />}
       <main id="main-content" ref={main} tabIndex={-1} className="min-w-0 flex-1">
         <Outlet />
       </main>
       {analyticsConfigured && pathname !== '/privacy' && <AnalyticsChoices />}
-      <Footer />
+      {hi ? <footer className="bg-slate-900 text-white"><div className="page-width flex flex-wrap gap-5 py-6">
+        <a href="/hi">सभी हिंदी मार्ग</a><a href="/bus-stands">बस अड्डों के नंबर</a><a href="/privacy">गोपनीयता</a>
+      </div></footer> : <Footer />}
     </div>
   );
 };

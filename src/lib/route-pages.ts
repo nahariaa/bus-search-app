@@ -1,4 +1,5 @@
 import { matchRoutes } from './route-matching';
+import { corridorPairs } from './corridor-routes';
 import { locationKey, placeIncludes, placesById } from './timetable';
 import { documentSources, routeConflicts } from './timetable-evidence';
 import { hasHaryanaRoadwaysOperator } from './route-label';
@@ -9,6 +10,7 @@ export interface RoutePageSelection {
   toId: string;
   reason: string;
   newPage?: true;
+  corridor?: true;
   depotConnection?: true;
 }
 
@@ -57,6 +59,10 @@ export const routeManifest: RoutePageSelection[] = [
       slug: `${fromId}-to-${toId}`, fromId, toId, newPage: true as const, depotConnection: true as const,
       reason: 'Directional connection between two places in the official depot-wise timetable directory.',
     }))),
+  ...corridorPairs.map(([fromId, toId]) => ({
+    fromId, toId, slug: fromId + '-to-' + toId, newPage: true as const, corridor: true as const,
+    reason: 'Passenger corridor with a reviewed boarding point and published directional evidence.',
+  })),
 ];
 
 export function meaningfulPair(fromId: string, toId: string): boolean {

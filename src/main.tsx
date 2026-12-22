@@ -3,6 +3,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import App from './App';
 import './index.css';
+import './components/resources.css';
 
 const root = document.getElementById('root')!;
 const data = document.getElementById('page-journey')?.textContent;

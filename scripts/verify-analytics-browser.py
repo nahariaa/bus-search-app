@@ -62,7 +62,7 @@ def verify(browser):
         if not Path(path).suffix:
             path += '.html'
         asset = (DIST / path).resolve()
-        if url.path == '/private-marker':
+        if url.path in ('/private-marker', '/bus-stands/private-marker', '/hi/routes/private-marker', '/guides/private-marker'):
             asset = DIST / '404.html'
         if not asset.is_relative_to(DIST) or not asset.is_file():
             unexpected.append(url.path)
@@ -137,6 +137,26 @@ def verify(browser):
     wait_for_event(page, 'page_view')
     assert events(page)[0][1]['page_location'] == ORIGIN + '/404'
     assert 'private-marker' not in json.dumps(queue(page), default=str)
+    for path in ['/bus-stands', '/bus-stands/hisar', '/bus-stands/private-marker', '/routes/hisar-to-bhiwani',
+                 '/depots', '/hi', '/hi/routes/hisar-to-karnal', '/hi/routes/private-marker', '/guides/haridwar',
+                 '/guides/booking', '/guides/private-marker', '/fare-calculator', '/routes/panipat-to-haridwar']:
+        page.goto(ORIGIN + path + '?q=private-marker')
+        wait_for_event(page, 'page_view')
+        assert events(page)[0][1]['page_location'] == ORIGIN + ('/404' if 'private-marker' in path else path)
+        if path == '/fare-calculator':
+            page.locator('#distance').fill('1987')
+            assert '1987' not in json.dumps(queue(page), default=str)
+        if path.startswith('/routes/') or path.endswith('/hisar'):
+            if path.startswith('/routes/'):
+                page.locator('.ask').click()
+            page.evaluate("""document.addEventListener('click', e => {
+                if (e.target.closest('a[href^="tel:"]')) e.preventDefault();
+            }, true)""")
+            page.locator('.dial').first.click()
+            page.locator('.dial-actions button').first.click()
+            assert len(events(page)) == 1
+        assert all(token not in json.dumps(queue(page), default=str) for token in
+                   ('private-marker', '233285', '242230', 'tel:'))
     fail_search = True
     page.goto(ORIGIN + '/search?from=delhi&to=ludhiana')
     wait_for_event(page, 'search_load_error')

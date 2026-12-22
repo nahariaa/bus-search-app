@@ -4,9 +4,16 @@ import { busRoutes, places, snapshotId } from '../src/lib/timetable';
 import { documentSources, routeConflicts } from '../src/lib/timetable-evidence';
 import { boardingPoints, destinationsFrom } from '../src/lib/route-matching';
 import { routeInventory } from './route-inventory';
+import { standJourneys } from './stand-review';
+import { depotChecks } from './check-depots';
+import { hindiData, corridorData } from './passenger-content';
 
 // Derived build output, never another source of timetable facts.
 await mkdir('.tools/generated/routes', { recursive: true });
+await writeFile('.tools/generated/stand-journeys.json', JSON.stringify(standJourneys()));
+await writeFile('.tools/generated/depot-checks.json', JSON.stringify(depotChecks()));
+await writeFile('.tools/generated/hindi.json', JSON.stringify(hindiData()));
+await writeFile('.tools/generated/corridors.json', JSON.stringify(corridorData()));
 // Keep matcher order, including verified intermediate destinations and city members.
 const positions = new Map(places.map(({ name }, index) => [name, index]));
 function position(name: string) {
