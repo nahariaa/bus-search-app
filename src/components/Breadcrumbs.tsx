@@ -4,7 +4,8 @@ import { SITE_URL } from '@/lib/site';
 interface Crumb { path: string; name: string }
 
 export default function Breadcrumbs({ trail }: { trail: Crumb[] }) {
-  const items = [{ path: '/', name: 'Home' }, ...trail];
+  const hi = trail[0]?.path === '/hi';
+  const items = [{ path: '/', name: hi ? 'मुखपृष्ठ' : 'Home' }, ...trail];
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -13,7 +14,7 @@ export default function Breadcrumbs({ trail }: { trail: Crumb[] }) {
     })),
   };
   return <>
-    <nav aria-label="Breadcrumb" className="crumbs">
+    <nav aria-label={hi ? 'आप यहाँ हैं' : 'Breadcrumb'} className="crumbs">
       <ol className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         {items.map(({ path, name }, index) => (
           <li key={path} className="flex min-w-0 gap-2">

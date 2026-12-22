@@ -1,5 +1,7 @@
 import { cityHubs, routesBySlug } from './public-timetables';
 import { SITE_URL } from './site';
+import { stands } from './stands';
+import { passengerTitles } from './passenger-paths';
 
 // Public GA4 web stream ID. A blank build override disables measurement.
 const measurementId = import.meta.env.VITE_GA4_MEASUREMENT_ID ?? 'G-B597P833F6';
@@ -70,6 +72,10 @@ const fixedTitles = new Map([
   ['/', 'HaryanaBus'], ['/search', 'Timetable search'], ['/routes', 'Route directory'],
   ['/about', 'About'], ['/privacy', 'Privacy'],
 ]);
+for (const [path, title] of passengerTitles) fixedTitles.set(path, title);
+fixedTitles.set('/bus-stands', 'Bus stand directory');
+for (const stand of stands) fixedTitles.set(stand.path, stand.name);
+
 function pageFields(path: string) {
   const route = path.startsWith('/routes/') ? routesBySlug.get(path.slice('/routes/'.length)) : undefined;
   const city = cityHubs.find(item => item.path === path);

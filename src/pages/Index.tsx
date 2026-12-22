@@ -36,6 +36,11 @@ const Index = () => (
         <p>Schedules come from published depot timetables. Check your boarding point and service day before travel.</p>
         <ul>
           <li><Link to="/about">How we use timetable sources</Link></li>
+          <li><Link to="/bus-stands">Bus stand phone numbers</Link></li>
+          <li><a href="/hi" lang="hi">हिंदी में बस समय सारणी</a></li>
+          <li><a href="/fare-calculator">Estimate a fare</a></li>
+          <li><a href="/guides">Airports, pilgrimages, booking and passes</a></li>
+          <li><a href="/depots">Find your depot and enquiry desk</a></li>
           <li><a href={BUS_STAND_ENQUIRIES_URL}>Official bus stand enquiries</a></li>
           <li><a href={CONTACT_EMAIL_LINK}>Report a timetable issue</a></li>
         </ul>

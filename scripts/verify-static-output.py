@@ -61,7 +61,7 @@ def verify():
             headings.add(heading)
             schemas = [json.loads(script) for script in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
             assert [schema['@type'] for schema in schemas].count('WebSite') == 1
-            if item['path'].startswith(('/routes', '/cities/')):
+            if item['path'].startswith(('/routes', '/cities/', '/bus-stands')):
                 (breadcrumb,) = [schema['itemListElement'] for schema in schemas if schema['@type'] == 'BreadcrumbList']
                 nav = re.search(r'<nav aria-label="Breadcrumb".*?</nav>', html, re.S)[0]
                 visible = Page(nav)

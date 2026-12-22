@@ -9,7 +9,7 @@ import BusSearchForm from '@/components/BusSearchForm';
 import { Pencil, X } from 'lucide-react';
 import SEO from '@/components/SEO';
 import { connectionFrom, loadPublicJourney, type RouteSummary } from '@/lib/public-timetables';
-import { BUS_STAND_ENQUIRIES_URL } from '@/lib/site';
+import { Enquiries } from '@/components/Enquiries';
 
 const SearchResults = () => {
   const { search, key, state } = useLocation();
@@ -51,6 +51,8 @@ function JourneyEditor({ from, to, collapsible }: { from: string; to: string; co
 }
 
 interface SearchResult {
+  fromId?: string;
+  toId?: string;
   fromCity: string;
   toCity: string;
   path?: string;
@@ -78,7 +80,8 @@ function JourneySearch({ from, to, submitted }: { from: string; to: string; subm
       if (published?.hasPublishedDepartures) {
         try {
           const journey = await loadPublicJourney(published.slug);
-          return { fromCity: published.from, toCity: published.to, connection: published,
+          return { fromId: published.fromId, toId: published.toId,
+            fromCity: published.from, toCity: published.to, connection: published,
             routes: journey.services,
             sources: new Map(journey.sources.map(source => [source.file, source])) };
         } catch {
@@ -90,7 +93,8 @@ function JourneySearch({ from, to, submitted }: { from: string; to: string; subm
       if (!active) return;
       const fromCity = data.canonicalPlaceName(from);
       const toCity = data.canonicalPlaceName(to);
-      return { fromCity, toCity, path: data.buildSearchUrl(fromCity, toCity),
+      return { fromId: data.resolvePlace(from)?.id, toId: data.resolvePlace(to)?.id,
+        fromCity, toCity, path: data.buildSearchUrl(fromCity, toCity),
         connection: connectionFrom(data.locationKey(fromCity), data.locationKey(toCity)),
         routes: data.matchRoutes(fromCity, toCity), sources: data.searchSources };
     }
@@ -143,8 +147,8 @@ function JourneySearch({ from, to, submitted }: { from: string; to: string; subm
             aria-label={connection.hasPublishedDepartures ? `Published ${connection.from} to ${connection.to} timetable and sources` : undefined}>
             {connection.hasPublishedDepartures ? 'Published timetable' : `${connection.from} to ${connection.to} connection and enquiries`}
           </Link>}
-          {showControls && <a href={BUS_STAND_ENQUIRIES_URL} aria-label="Bus stand enquiries"
-            className="inline-flex min-h-11 items-center text-blue-700 underline underline-offset-4">Enquiries</a>}
+          {(result || published) && <Enquiries fromId={result?.fromId ?? published?.fromId}
+            toId={result?.toId ?? published?.toId} />}
         </div>}
         {showControls && <p className="journey-note">
           Times are departures from the listed boarding point. Confirm with the bus stand before travel.

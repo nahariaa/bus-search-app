@@ -1,0 +1,143 @@
+.route-ask, .ask, .desk-inner header, .desk-inner button, .dial-actions,
+.dial-actions > *, .stand-filter, .stand-list a, .stand-times a, .stand-page .official-link {
+  display: flex;
+  align-items: center;
+}
+.route-ask { gap: .5rem; justify-content: space-between; margin-bottom: -.35rem; }
+.ask { flex: none; font-size: .875rem; gap: .3rem; min-height: 44px; font-weight: 650; }
+@media (min-width: 45rem) {
+  .route-ask { margin-bottom: 0; }
+  /* Let the tap area use the existing space between the title and list. */
+  .route-ask .ask { margin-block: -.67rem; }
+  .route-ask .ask:only-child { margin-block: 0; }
+}
+#enquiries { margin-top: 1.75rem; }
+.route-ask .ask { background: #e2edff; padding-inline: .55rem; border-radius: .65rem; }
+.ask svg, .dial-actions svg, .stand-times svg, .stand-list svg, .stand-filter svg {
+  flex: none; width: 1.1rem; height: 1.1rem;
+}
+.search-view .journey-actions { column-gap: .65rem; }
+/* Allow the timetable label to use two lines inside its existing touch area. */
+.journey-actions > a:not(.ask) {
+  flex: 1 1 5rem;
+  min-width: min-content;
+  max-width: max-content;
+  justify-content: center;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: normal;
+}
+@media (max-width: 25rem) {
+  .search-view .journey-actions { column-gap: .5rem; }
+  .journey-actions .edit-toggle { padding-inline: .55rem; }
+  .journey-actions .edit-toggle svg { display: none; }
+}
+@media (max-width: 23rem) {
+  .route-ask { font-size: .83rem; }
+  .route-ask .ask { flex-direction: column; gap: 0; justify-content: center; padding: .15rem .4rem; }
+}
+@media (max-width: 18rem) {
+  .route-ask { flex-wrap: wrap; }
+}
+
+.stand-page { padding-block: 1rem 3rem; }
+.stand-page h1 { font-size: clamp(1.65rem, 4vw, 2.35rem); margin: 1rem 0; }
+.stand-page p, .desk-gap, .desk-sources { color: var(--muted); }
+.stand-filter {
+  max-width: 32rem; border-radius: .75rem; background: white; border: 1px solid #8297b6;
+  padding-inline: 1rem; gap: .75rem; margin-top: 1.25rem;
+}
+.stand-filter:focus-within { outline: 2px solid var(--blue); }
+.stand-filter input { width: 100%; min-width: 0; padding-block: .8rem; outline: none; }
+.stand-filter input::placeholder { color: var(--muted); }
+.stand-filter input::-webkit-search-cancel-button { display: none; }
+.stand-filter button { color: var(--blue); min-height: 44px; font-weight: 600; }
+.stand-page > [role=status] { margin-block: 1rem .5rem; font-size: .9375rem; }
+.stand-list, .stand-grid { display: grid; gap: .5rem 1.2rem; }
+.stand-list { grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); }
+.stand-list li, .stand-card {
+  background: white; border: 1px solid var(--line); border-radius: .875rem;
+}
+.stand-list a, .stand-times li a {
+  min-height: 3.25rem; gap: .5rem; justify-content: space-between; font-weight: 600; padding-block: .6rem;
+}
+.stand-list a { padding-inline: 1rem; border-radius: inherit; }
+.stand-list a:hover { background: var(--wash); }
+.stand-grid { align-items: start; gap: 1.5rem 2.5rem; }
+.stand-card { padding: 1rem; box-shadow: 0 4px 14px #10233f08; }
+.stand-card .phone-number { flex-basis: 100%; }
+.stand-card .dial, .stand-card button { flex: 1; font-size: 1rem; min-height: 48px; }
+.stand-card .dial-actions { row-gap: .625rem; }
+.report-line, .official-link, .desk-help a, .desk-sources a, .native-number {
+  display: inline-flex; align-items: center; min-height: 44px; gap: .5rem; text-decoration: underline;
+}
+.report-line { font-size: .9rem; }
+.stand-page .official-link { margin-top: 1rem; width: fit-content; font-weight: 600; }
+.stand-times h2, .desk-inner h2 { font-size: 1.25rem; font-weight: 750; line-height: 1.25; }
+.stand-times p { margin-block: .6rem; font-size: .9375rem; }
+.stand-times li { border-bottom: 1px solid var(--line); }
+@media (min-width: 46rem) {
+  .stand-page { padding-top: 1.75rem; }
+  .stand-page h1 { margin-block: 1.5rem; }
+  .stand-grid { grid-template-columns: 1fr 1.2fr; }
+  .stand-card { padding: 1.5rem; }
+}
+
+html:has(.desk-sheet[open]) { overflow: hidden; }
+.desk-sheet {
+  position: fixed; inset: 0; width: min(100%, 32rem); max-width: none;
+  max-height: 94vh; max-height: 94dvh; overflow-y: auto; overscroll-behavior: contain;
+  margin: auto auto 0; border: none; padding: 0; border-radius: 1.25rem 1.25rem 0 0;
+  background: white; color: var(--ink); font-size: 1rem; line-height: 1.4; text-align: left;
+}
+.desk-sheet::backdrop { background: rgb(8 25 51 / .53); }
+.desk-inner {
+  padding: 0 max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+.desk-inner header {
+  position: sticky; top: 0; background: white; justify-content: space-between;
+  gap: .5rem; padding-block: .5rem; border-bottom: 1px solid var(--line);
+}
+.desk-sheet :focus-visible { scroll-margin-top: 6rem; }
+.desk-inner header button { flex: none; justify-content: center; width: 44px; height: 44px; background: #eff4fb; border-radius: 50%; }
+.desk-inner header svg { width: 1.25rem; }
+.desk-inner summary { color: var(--blue); min-height: 44px; padding-block: .75rem; cursor: pointer; font-size: .9rem; }
+@media (min-width: 40rem) {
+  .desk-sheet { margin: auto; border-radius: 1.25rem; }
+  .desk-inner { padding-inline: 1.5rem; }
+}
+@media (max-height: 24rem) {
+  .desk-inner header { position: static; }
+}
+.endpoint { padding-block: .5rem; }
+.endpoint + .endpoint, .desk-sources, .phone-line + .phone-line { border-top: 1px solid var(--line); margin-top: .5rem; }
+.phone-line + .phone-line { padding-top: 1rem; margin-top: 1rem; }
+.choice-label { font-weight: 700; margin-block: .5rem; }
+.stand-name { font-weight: 700; }
+.stand-name a { display: inline-block; padding-block: .6rem; min-height: 44px; text-decoration: underline; }
+.phone-line p, .desk-gap, .desk-sources, .desk-help { font-size: .9rem; }
+.phone-line p { color: var(--muted); }
+.dial-actions { flex-wrap: wrap; gap: .5rem; margin-top: .25rem; }
+.dial-actions > * { justify-content: center; gap: .35rem; min-height: 44px; border-radius: .65rem; font-weight: 650; }
+.site main .phone-number { color: var(--ink); font-size: 1.2rem; font-weight: 750; font-variant-numeric: tabular-nums; margin-right: auto; }
+.site main .stand-card .phone-number { font-size: clamp(1.6rem, 5vw, 2rem); justify-content: start; }
+.site main .dial { color: white; background: var(--blue); padding: .5rem .9rem; }
+.site main .dial:hover { background: #073eae; text-decoration: none; }
+.dial-actions button { color: var(--blue); background: var(--wash); padding: .5rem .75rem; }
+.phone-line [role=status] { font-size: .9rem; color: #075f4b; }
+.phone-line [role=status]:not(:empty) { margin-top: .5rem; }
+.phone-line input { width: 100%; border: 1px solid; border-radius: .5rem; min-height: 44px; padding: .5rem; font-size: 1rem; }
+.desk-sources, .desk-help { display: flex; align-items: center; flex-wrap: wrap; column-gap: 1rem; }
+.desk-sources span { display: block; width: 100%; }
+.desk-help { margin-top: .5rem; }
+#enquiries { font-size: .9375rem; }
+#enquiries .native-number { margin-right: 1rem; }
+@media (max-width: 23rem) {
+  .desk-inner .dial-actions { gap: .35rem; }
+  .desk-inner .dial-actions > * { font-size: .9375rem; }
+  .site main .desk-inner .dial, .desk-inner .dial-actions button { padding-inline: .5rem; }
+  .desk-inner .dial-actions button svg { display: none; }
+}
+@media (scripting: none) {
+  .dial-actions button, .stand-filter { display: none; }
+}

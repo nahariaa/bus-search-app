@@ -12,9 +12,67 @@ import { routeInventory } from './route-inventory';
 import { routeConflicts } from '../src/lib/timetable-evidence';
 import { searchSources } from '../src/lib/search-engine';
 import { inlineAdAfter } from '../src/lib/inline-ad';
+import { stands, standsFor, sources } from '../src/lib/stands';
+import { validateStands, standJourneys } from './stand-review';
+import { passengerTitles } from '../src/lib/passenger-paths';
 
 const report = JSON.parse(readFileSync('dist/generated-pages.json', 'utf8'));
 const escape = (text: string) => text.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#x27;' })[char]!);
+
+test('reviewed contact inventory, native links, provenance and unchanged original sitemap paths', () => {
+  const digest = (data: unknown) => createHash('sha256').update(JSON.stringify(data)).digest('hex');
+  const paths: string[] = report.pages.filter(p => p.indexable).map(p => p.path);
+  const additions = routePages.filter(r => r.corridor);
+  const added = new Set(additions.map(r => r.path));
+  assert.equal(digest([...added].sort()), '9638cbf217aae39aa9e29077c9896093bdff6523e5d1ffe67ae989f905466d5e');
+  assert.equal(additions.reduce((n, r) => n + r.services.length, 0), 423);
+  assert.equal(paths.length, 596 + 64 + 62);
+  for (const path of [...added, ...passengerTitles.keys()]) assert.ok(paths.includes(path), path);
+  assert.equal(digest(paths.filter(path => !path.startsWith('/bus-stands') && !added.has(path) && !passengerTitles.has(path)).sort()),
+    'c48d56579b057b1c0d82f396e06e02cd154aa89b3992239bfed355b0aa785bd8');
+  assert.deepEqual(paths.filter(path => path.startsWith('/bus-stands')).sort(),
+    ['/bus-stands', ...stands.map(s => s.path)].sort());
+  assert.equal(digest({ stands, sources }), 'a4d18560ddd4253660c61b50b61c1bed4e4c5226a7ed4be4108f405f8afb7623');
+  const read = (path: string) => readFileSync('dist' + path + '.html', 'utf8');
+  const directory = read('/bus-stands');
+  const trips = standJourneys();
+  const numbers = (html: string) => Array.from(html.matchAll(/href="(tel:[^"]+)"/g), m => m[1]);
+  for (const s of stands) {
+    assert.ok(directory.includes('href="' + s.path + '"'));
+    const html = read(s.path);
+    assert.deepEqual(numbers(html), s.lines.flatMap(line => [line.href, line.href]));
+    assert.doesNotMatch(html + directory, /data-ad-placement=/);
+    for (const line of s.lines) {
+      for (const text of [line.display, line.desk, line.checked, sources[line.source][1]]) assert.ok(html.includes(text), text);
+    }
+    for (const link of trips[s.placeId].links) assert.ok(html.includes('href="' + escape(link.path) + '"'));
+  }
+  for (const { fromId, toId, path } of routePages) {
+    const expected = [...standsFor(fromId), ...standsFor(toId)];
+    const html = read(path);
+    assert.deepEqual(numbers(html), expected.flatMap(s => s.lines.map(l => l.href)), path);
+    for (const stand of expected) assert.ok(html.includes('href="' + stand.path + '"'));
+  }
+  for (const hub of cityHubs) {
+    for (const s of standsFor(hub.id)) assert.ok(read(hub.path).includes('href="' + s.path + '"'));
+  }
+  assert.deepEqual(standsFor('pawan'), []);
+  assert.deepEqual(standsFor('ballabgarh'), []);
+  assert.deepEqual(standsFor('faridabad-nit'), []);
+  assert.deepEqual(standsFor('hisar')[0].lines.map(l => l.href), ['tel:+911662233285']);
+  assert.deepEqual(standsFor('bhiwani')[0].lines.map(l => l.href), ['tel:+911664242230']);
+});
+
+test('invalid, ambiguous and unreviewed contacts stop generation', () => {
+  const [a, b] = stands;
+  const line = a.lines[0];
+  for (const bad of [a, { ...b, placeId: 'missing' }, { ...b, path: a.path }, { ...b, area: 'delhi' },
+    { ...b, lines: a.lines }, { ...b, aliases: [a.name] }]) assert.throws(() => validateStands([a, bad]));
+  for (const change of [{ href: 'tel:+9101712556388' }, { href: 'javascript:alert(0)' }, { desk: '' },
+    { checked: '' }, { source: undefined }, { display: '0172-12345' }]) {
+    assert.throws(() => validateStands([{ ...a, lines: [{ ...line, ...change }] }]));
+  }
+});
 
 test('suggestions are snapshot-only place references with complete, ordered matcher coverage', () => {
   const index = JSON.parse(readFileSync('.tools/generated/search-places.json', 'utf8'));
@@ -159,20 +217,23 @@ test('the inline slot never splits a tie or follows the final departure', () => 
 test('each HTML ad boundary matches the final record at the fifth departure time', () => {
   const enabled = readFileSync('dist/index.html', 'utf8').includes('data-ad-placement=');
   const counts = new Map<number, number>();
-  for (const { path, fromId, toId } of routePages) {
+  const additional = new Map<number, number>();
+  for (const { path, fromId, toId, corridor } of routePages) {
     const rows = matchRoutes(fromId, toId);
     const html = readFileSync(`dist${path}.html`, 'utf8');
     const expected = rows.findIndex((row, i) => i >= 5 && row.departureTime !== rows[4].departureTime);
     const boundary = inlineAdAfter(rows);
     assert.equal(boundary, expected < 0 ? null : expected, path);
     const parts = html.split(`data-ad-placement="${path}:routeInline"`);
-    assert.equal(parts.length, enabled && boundary ? 2 : 1, path);
+    assert.equal(parts.length, enabled && !corridor && boundary ? 2 : 1, path);
     if (parts.length === 2) assert.equal(parts[0].split('data-service-id="').length - 1, expected, path);
     assert.equal(html.split(`data-ad-placement="${path}:routeBottom"`).length,
-      enabled && rows.length >= 25 ? 2 : 1, path);
-    if (boundary) counts.set(boundary, (counts.get(boundary) ?? 0) + 1);
+      enabled && !corridor && rows.length >= 25 ? 2 : 1, path);
+    const group = corridor ? additional : counts;
+    if (boundary) group.set(boundary, (group.get(boundary) ?? 0) + 1);
   }
   assert.deepEqual(counts, new Map([[5, 333], [6, 41], [7, 10]]));
+  assert.deepEqual(additional, new Map([[5, 16], [6, 3]]));
 });
 
 test('selection fails clearly for unsupported journeys, invalid IDs and duplicate slugs or pairs', () => {
@@ -294,6 +355,9 @@ test('hydration payloads are exactly the build matcher output and startup exclud
   assert.ok(!code.includes('Invalid static journey selection'), 'build validation leaked into startup');
   assert.ok(!code.includes('editorial-review-pending'), 'candidate inventory leaked into startup');
   assert.ok(!code.includes('pdfLayoutRepairs'), 'audit leaked into startup');
+  for (const marker of ['fare-structur', 'खाटू श्याम', 'pnr', 'pass-renewal', 'stand-journeys']) {
+    assert.ok(!code.includes(marker), 'unexpected startup content ' + marker);
+  }
   for (const file of ['index.html', 'about.html', 'privacy.html', 'routes.html', 'cities/jind.html', 'cities/chandigarh.html']) {
     assert.ok(!readFileSync(`dist/${file}`, 'utf8').includes('page-journey'));
   }

@@ -16,7 +16,7 @@
     "build:dev": "node scripts/build.mjs --development",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:static": "tsx --test scripts/static-pages.test.ts && python scripts/verify-static-output.py"
+    "test:static": "tsx --test scripts/static-pages.test.ts scripts/fare.test.ts scripts/passenger.test.ts && python scripts/verify-static-output.py"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",

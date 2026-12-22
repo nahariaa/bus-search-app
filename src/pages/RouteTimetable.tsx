@@ -6,10 +6,13 @@ import { listedDepartureDescription } from '@/lib/timetable-description';
 import { documentTitle } from '@/lib/document-source';
 import { DocumentLink, TechnicalReference } from '@/components/TimetableSource';
 import { cityHubs, connectionFrom, routeSummaries, routesBySlug, publicSnapshotId, usePublicJourney, type RouteSummary } from '@/lib/public-timetables';
-import { BUS_STAND_ENQUIRIES_URL, CONTACT_EMAIL_LINK, OFFICIAL_TIMETABLE_DIRECTORY_URL, SITE_URL } from '@/lib/site';
+import { CONTACT_EMAIL_LINK, OFFICIAL_TIMETABLE_DIRECTORY_URL, SITE_URL } from '@/lib/site';
+import { Enquiries, RouteEnquiries } from '@/components/Enquiries';
 import Advertisement from '@/components/Advertisement';
 import { ANDROID_TIMETABLE_APP_URL, ANDROID_TIMETABLE_NAME } from '@/lib/android-source';
 import NotFound from './NotFound';
+import GuideLinks from '@/components/GuideLinks';
+import { englishPair } from '@/lib/passenger-paths';
 
 export default function RouteTimetable() {
   const { slug } = useParams();
@@ -47,9 +50,12 @@ function JourneyPage({ summary }: { summary: RouteSummary }) {
       ...(hub ? [{ path: hub.path, name: hub.name }] : []), { path, name: label }]} />
     <header className="journey-intro">
       <h1 className="journey-title">{label} {pageType}</h1>
-      {hasPublishedDepartures && <p className="journey-note">
-        Times are departures from the listed boarding point. Confirm your service day with the bus stand.
-      </p>}
+      {englishPair(path) && <a href={'/hi' + path} lang="hi" className="inline-block py-2 text-blue-700 underline">हिंदी में समय देखें</a>}
+      {journey?.corridor && <GuideLinks id={fromId} to={toId} />}
+      <div className="journey-note route-ask">
+        {hasPublishedDepartures && <p>Times from listed stops. Confirm service days with the stand.</p>}
+        <Enquiries route fromId={fromId} toId={toId} />
+      </div>
     </header>
     {!hasPublishedDepartures ? <section aria-labelledby="departure-coverage" className="space-y-2 rounded-lg border bg-white p-4">
       <h2 id="departure-coverage" className="text-lg font-semibold">No published through departure</h2>
@@ -57,6 +63,7 @@ function JourneyPage({ summary }: { summary: RouteSummary }) {
     </section> : journey ? <PublishedDepartures journey={journey} excludeReferences={snippetPilot} />
       : failed ? <p role="alert">Could not load this timetable. <button className="min-h-11 underline" onClick={retry}>Try again</button> or <a className="underline" href={path}>open the complete page</a>.</p>
       : <p role="status">Loading timetable…</p>}
+    <RouteEnquiries fromId={fromId} toId={toId} />
     <section aria-labelledby="travel-help" className="space-y-2 text-sm text-slate-700">
       <h2 id="travel-help" className="text-lg font-semibold text-slate-950">Boarding and timetable sources</h2>
       {journey?.routeNotice && <p>{journey.routeNotice}</p>}
@@ -65,7 +72,6 @@ function JourneyPage({ summary }: { summary: RouteSummary }) {
         <p>Check the boarding point for entries marked only {from}. Other entries give a more specific boarding location.</p>}
       {hasPublishedDepartures && <p>Check the boarding point on each row. A bus may continue beyond {to}, and publications may list the same service more than once.</p>}
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-blue-700 [&_a]:inline-block [&_a]:py-1.5 [&_a]:underline [&_a]:underline-offset-4">
-        <li><a href={BUS_STAND_ENQUIRIES_URL}>Official bus stand enquiries</a></li>
         {journey && <li><a href={`${CONTACT_EMAIL_LINK}?subject=${issueSubject}&body=${issueBody}`}>Report a timetable issue</a></li>}
         <li><Link to={searchUrl}>Search {label}</Link></li>
       </ul>
@@ -107,6 +113,7 @@ function JourneyPage({ summary }: { summary: RouteSummary }) {
         </div>
       </details>
     </section>
+    {!journey?.corridor && <GuideLinks id={fromId} to={toId} />}
     {(reverse || related.length > 0) && <nav aria-labelledby="related-routes" className="space-y-2 border-t pt-4">
       <h2 id="related-routes" className="text-lg font-semibold">Other connections</h2>
       {reverse && <p className="text-sm">Reverse connection <Link to={reverse.path} className="text-blue-700 underline underline-offset-4">{reverse.from} to {reverse.to}</Link>
@@ -119,6 +126,6 @@ function JourneyPage({ summary }: { summary: RouteSummary }) {
         </li>)}
       </ul>}
     </nav>}
-    {hasPublishedDepartures && journey && journey.services.length >= 25 && <Advertisement path={path} position="routeBottom" />}
+    {hasPublishedDepartures && journey && !journey.corridor && journey.services.length >= 25 && <Advertisement path={path} position="routeBottom" />}
   </article>;
 }

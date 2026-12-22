@@ -11,7 +11,7 @@ AD = 'ins.adsbygoogle'
 ADS_HOST = 'pagead2.googlesyndication.com'
 LONG_ROUTE = '/routes/chandigarh-to-jind'
 CHOICE_KEY = 'haryanabus-advertising-choice-v1'
-EXCLUSIONS = ['/cities/jind', '/cities/chandigarh', '/routes', '/about', '/privacy',
+EXCLUSIONS = ['/bus-stands', '/bus-stands/hisar', '/cities/jind', '/cities/chandigarh', '/routes', '/about', '/privacy',
               '/routes/nuh-to-sonipat', '/missing', '/online-booking', '/search?from=jind&to=delhi']
 
 GOOGLE_CMP_MOCK = """(() => {
